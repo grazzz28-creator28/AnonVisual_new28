@@ -8,12 +8,17 @@ import java.util.Random;
 /** Плавная атмосфера вокруг игрока. Не зависит от Minecraft. */
 public final class Ambient {
     private static final int MAX = 360;
+    private static final int MAX_DENSE = 1800;
     private static final long LIFE = 5000;
+    /** Ветер для плотных видов: направление по осям X и Z. */
+    private static final double WX = 0.8;
+    private static final double WZ = 0.35;
 
     private record Mote(double x, double y, double z, double phase, double speed, long born) {}
 
     private final List<Mote> motes = new ArrayList<>();
     private double pending; // дробный остаток ещё не созданных точек
+    private int lastType = -1;
 
     public void clear() {
         motes.clear();
@@ -26,13 +31,56 @@ public final class Ambient {
 
     public void update(Random random, double dt, int density, double radius,
                        double x, double y, double z, long now) {
-        motes.removeIf(m -> now - m.born >= LIFE);
-        pending += dt * density * 14;
+        update(random, dt, density, radius, x, y, z, now, 0, true);
+    }
+
+    /** Время жизни точки в миллисекундах: дождь живёт недолго, туман и пепел долго. */
+    static long life(int type) {
+        return switch (type) {
+            case 7 -> 6000;
+            case 8 -> 3200;
+            case 9 -> 1400;
+            case 10 -> 7000;
+            case 11 -> 9000;
+            case 12 -> 2500;
+            case 13 -> 8000;
+            default -> LIFE;
+        };
+    }
+
+    /** Во сколько раз чаще появляются точки: плотные виды требуют сотен частиц. */
+    private static double rate(int type) {
+        return switch (type) {
+            case 7 -> 3;
+            case 8 -> 4;
+            case 9 -> 5;
+            case 10 -> 2;
+            case 11 -> 0.25;
+            case 12 -> 5;
+            case 13 -> 3;
+            default -> 1;
+        };
+    }
+
+    /** spawn = false: новые точки не создаются (например, под крышей), старые доживают. */
+    public void update(Random random, double dt, int density, double radius,
+                       double x, double y, double z, long now, int type, boolean spawn) {
+        if (type != lastType) {
+            lastType = type;
+            clear();
+        }
+        long life = life(type);
+        motes.removeIf(m -> now - m.born >= life);
+        if (!spawn) return;
+        int max = type >= 7 ? MAX_DENSE : MAX;
+        double height = type == 9 ? 10 : type == 11 ? 2.5 : 5;
+        double lift = type == 9 ? 3 : 0;
+        pending += dt * density * 14 * rate(type);
         while (pending >= 1) {
             pending -= 1;
-            if (motes.size() >= MAX) continue;
+            if (motes.size() >= max) continue;
             motes.add(new Mote(x + (random.nextDouble() - 0.5) * radius * 2,
-                    y + random.nextDouble() * 5,
+                    y + lift + random.nextDouble() * height,
                     z + (random.nextDouble() - 0.5) * radius * 2,
                     random.nextDouble() * Math.PI * 2, 0.6 + random.nextDouble() * 0.8, now));
         }
@@ -40,6 +88,10 @@ public final class Ambient {
 
     /** type: 0 снег, 1 лепестки, 2 светлячки, 3 листья, 4 бабочки, 5 звездопад, 6 пузыри. */
     public void draw(Draw d, long now, int type) {
+        if (type >= 7) {
+            weather(d, now, type);
+            return;
+        }
         int index = 0;
         for (Iterator<Mote> it = motes.iterator(); it.hasNext(); ) {
             Mote m = it.next();
@@ -90,6 +142,105 @@ public final class Ambient {
                         z - b[0][2] * radius * 0.4 + b[1][2] * radius * 0.4, radius * 0.35, 0xFFFFFF, alpha);
             } else {
                 d.orb(x, y, z, 0.05, 0xEAF4FF, alpha * 0.9);
+            }
+        }
+    }
+
+    /**
+     * Плотные и реалистичные виды: 7 густой снег, 8 метель, 9 дождь, 10 пепел и угли, 11 туман, 12 пыльная буря, 13 золотые искры.
+     * Всё движется по общему ветру, поэтому частицы летят согласованно, а не каждая сама по себе.
+     */
+    private void weather(Draw d, long now, int type) {
+        double life = life(type) / 1000.0;
+        int index = 0;
+        for (Mote m : motes) {
+            index++;
+            double t = (now - m.born) / 1000.0;
+            double k = t / life;
+            if (k >= 1 || k < 0) continue;
+            double alpha = Math.min(1, Math.min(k * 6, (1 - k) * 4));
+            double sway = Math.sin(t * 1.4 * m.speed + m.phase);
+            double drift = Math.cos(t * 1.1 * m.speed + m.phase);
+            double size = m.speed - 0.6; // от 0 до 0.8
+            double x, y, z;
+            switch (type) {
+                case 7 -> {
+                    x = m.x + WX * 0.45 * t + sway * 0.35;
+                    y = m.y - 1.1 * m.speed * t;
+                    z = m.z + WZ * 0.45 * t + drift * 0.3;
+                    if (d.distance(x, y, z) < 0.6) continue;
+                    d.dot(x, y, z, 0.03 + 0.035 * size, 0xFFFFFF, alpha * 0.9);
+                }
+                case 8 -> {
+                    double gust = 0.6 + 0.4 * Math.sin(now / 1100.0 + m.phase * 0.3);
+                    x = m.x + WX * 5.5 * m.speed * gust * t + sway * 0.3;
+                    y = m.y - 1.5 * m.speed * t + drift * 0.25;
+                    z = m.z + WZ * 5.5 * m.speed * gust * t + drift * 0.3;
+                    if (d.distance(x, y, z) < 0.7) continue;
+                    d.dot(x, y, z, 0.035 + 0.03 * size, 0xFFFFFF, alpha * 0.9);
+                    if (index % 3 == 0) {
+                        // короткий след по ветру: снег несётся, а не висит
+                        d.comet(List.of(new double[]{x, y, z},
+                                new double[]{x - WX * 0.55, y + 0.12, z - WZ * 0.55}), 0.03, alpha * 0.55, 0xEEF6FF);
+                    }
+                }
+                case 9 -> {
+                    double fall = 16 * m.speed;
+                    x = m.x + WX * 1.6 * t;
+                    y = m.y - fall * t;
+                    z = m.z + WZ * 1.6 * t;
+                    if (d.distance(x, y, z) < 0.8) continue;
+                    // капля вытянута вдоль своего движения: хвост уходит вверх и против ветра
+                    d.comet(List.of(new double[]{x, y, z},
+                            new double[]{x - WX * 1.6 * 0.04, y + fall * 0.04, z - WZ * 1.6 * 0.04}),
+                            0.011, alpha * 0.6, 0xB9D3EE);
+                }
+                case 10 -> {
+                    boolean ember = index % 5 == 0;
+                    x = m.x + sway * 0.55 + WX * 0.3 * t;
+                    y = m.y + (ember ? 0.7 : -0.45) * m.speed * t;
+                    z = m.z + drift * 0.55 + WZ * 0.3 * t;
+                    if (d.distance(x, y, z) < 0.6) continue;
+                    if (ember) {
+                        double pulse = 0.6 + 0.4 * Math.sin(t * 9 * m.speed + m.phase);
+                        d.dot(x, y, z, 0.045, 0xFF7A2A, alpha * pulse);
+                    } else {
+                        d.dot(x, y, z, 0.03 + 0.03 * size, (index & 1) == 0 ? 0x8A8A8E : 0xB8B0A8, alpha * 0.85);
+                    }
+                }
+                case 11 -> {
+                    x = m.x + WX * 0.3 * t + sway * 0.9;
+                    y = m.y + drift * 0.15;
+                    z = m.z + WZ * 0.3 * t + drift * 0.9;
+                    if (d.distance(x, y, z) < 1.8) continue;
+                    d.dot(x, y, z, 1.0 + 1.1 * size, 0xDDE6EE, alpha * 0.11);
+                }
+                case 13 -> {
+                    // золотые искры: тёплые светящиеся точки медленно плывут и мерцают, часть из них со звёздным бликом
+                    x = m.x + sway * 0.6 + WX * 0.15 * t;
+                    y = m.y + drift * 0.25 + 0.1 * t;
+                    z = m.z + drift * 0.6 + WZ * 0.15 * t;
+                    double twinkle = 0.55 + 0.45 * Math.sin(t * 5 * m.speed + m.phase);
+                    boolean bokeh = index % 14 == 0;
+                    if (d.distance(x, y, z) < (bokeh ? 0.9 : 0.5)) continue;
+                    if (bokeh) {
+                        // крупное размытое пятно света, как огни на фоне
+                        d.dot(x, y, z, 0.17 + 0.12 * size, 0xFFB347, alpha * 0.3);
+                    } else {
+                        double r = 0.05 + 0.045 * size;
+                        d.dot(x, y, z, r, 0xFFB84A, alpha * twinkle * 0.6);
+                        d.dot(x, y, z, r * 0.4, 0xFFF2C0, alpha * twinkle);
+                        if (index % 3 == 0) d.star(x, y, z, 0.07 + 0.05 * size, t * 0.4, 0xFFF0B8, alpha * twinkle);
+                    }
+                }
+                default -> {
+                    double gust = 0.7 + 0.3 * Math.sin(now / 900.0 + m.phase * 0.4);
+                    x = m.x + WX * 7 * m.speed * gust * t + sway * 0.2;
+                    y = m.y + drift * 0.3 + sway * 0.1;
+                    z = m.z + WZ * 7 * m.speed * gust * t + drift * 0.2;
+                    if (d.distance(x, y, z) < 0.7) continue;
+                    d.dot(x, y, z, 0.035 + 0.03 * size, (index & 1) == 0 ? 0xD9B77A : 0xC49A5C, alpha * 0.6);
+                }
             }
         }
     }

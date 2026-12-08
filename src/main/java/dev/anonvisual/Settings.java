@@ -112,7 +112,8 @@ public final class Settings {
         add("killEffect", slider("count", "Количество искр", 10, 100, 5, 40),
                 new Setting("color", "Цвет", Type.COLOR, 0, COLORS.length - 1, 1, 5, COLORS));
         add("ambient", choice("type", "Вид", 1, "Снег", "Лепестки", "Светлячки", "Листья", "Бабочки",
-                        "Звездопад", "Пузыри"),
+                        "Звездопад", "Пузыри", "Густой снег", "Метель", "Дождь", "Пепел", "Туман",
+                        "Пыльная буря", "Золотые искры"),
                 slider("density", "Плотность", 1, 8, 1, 2),
                 slider("radius", "Радиус вокруг", 3, 16, 1, 8));
         add("chinaHat", color(), slider("size", "Размер", 0.35f, 1f, 0.05f, 0.6f));
@@ -234,7 +235,10 @@ public final class Settings {
         add("sky", choice("preset", "Тема неба", 0,
                         "Фиолетовая", "Закат", "Сакура", "Аврора", "Космос", "Свой"),
                 palette("custom", "Свой цвет неба"),
-                toggle("shimmer", "Перелив цвета", false));
+                toggle("shimmer", "Перелив цвета", false),
+                choice("pattern", "Узор неба", 0, SkyPattern.NAMES),
+                slider("strength", "Яркость узора", 0.2f, 1f, 0.05f, 0.85f),
+                slider("drift", "Скорость дрейфа", 0f, 1f, 0.05f, 0.15f));
         add("clouds", choice("preset", "Цвет облаков", 1,
                 "Белые", "Розовые", "Лиловые", "Золотые", "Тёмные", "Свой"),
                 palette("custom", "Свой цвет облаков"));
