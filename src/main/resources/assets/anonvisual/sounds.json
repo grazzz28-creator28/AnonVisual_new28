@@ -1,0 +1,92 @@
+{
+  "click": {
+    "sounds": [
+      "anonvisual:click"
+    ]
+  },
+  "pop": {
+    "sounds": [
+      "anonvisual:pop"
+    ]
+  },
+  "bell": {
+    "sounds": [
+      "anonvisual:bell"
+    ]
+  },
+  "crystal": {
+    "sounds": [
+      "anonvisual:crystal"
+    ]
+  },
+  "punch": {
+    "sounds": [
+      "anonvisual:punch"
+    ]
+  },
+  "slash": {
+    "sounds": [
+      "anonvisual:slash"
+    ]
+  },
+  "bit": {
+    "sounds": [
+      "anonvisual:bit"
+    ]
+  },
+  "harp": {
+    "sounds": [
+      "anonvisual:harp"
+    ]
+  },
+  "marimba": {
+    "sounds": [
+      "anonvisual:marimba"
+    ]
+  },
+  "drop": {
+    "sounds": [
+      "anonvisual:drop"
+    ]
+  },
+  "glass": {
+    "sounds": [
+      "anonvisual:glass"
+    ]
+  },
+  "sparkle": {
+    "sounds": [
+      "anonvisual:sparkle"
+    ]
+  },
+  "coin": {
+    "sounds": [
+      "anonvisual:coin"
+    ]
+  },
+  "kalimba": {
+    "sounds": [
+      "anonvisual:kalimba"
+    ]
+  },
+  "flute": {
+    "sounds": [
+      "anonvisual:flute"
+    ]
+  },
+  "magic": {
+    "sounds": [
+      "anonvisual:magic"
+    ]
+  },
+  "soft": {
+    "sounds": [
+      "anonvisual:soft"
+    ]
+  },
+  "ding": {
+    "sounds": [
+      "anonvisual:ding"
+    ]
+  }
+}

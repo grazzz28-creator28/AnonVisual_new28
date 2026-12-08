@@ -1,0 +1,23 @@
+tex 128 128
+part body - 0 0 0 0 0 0
+part head - 0 0 0 0 0 0
+part armR - -5 2 0 0 0 0
+part armL - 5 2 0 0 0 0
+part legR - -1.9 12 0 0 0 0
+part legL - 1.9 12 0 0 0 0
+part stem head 0 -8 0 0 0 0
+part collar body 0 0 0 0 0 0
+part cape body 0 0 2 0 0 0
+box head 0 0 -4 -8 -4 8 8 8 0
+box body 32 0 -4 0 -2 8 12 4 0
+box armR 56 0 -3 -2 -2 4 12 4 0
+box armL 72 0 -1 -2 -2 4 12 4 0
+box legR 88 0 -2 0 -2 4 12 4 0
+box legL 104 0 -2 0 -2 4 12 4 0
+box stem 86 16 -1 -3 -1 2 3 2 0
+box stem 94 16 0.5 -4 -0.5 2 1 1 0
+box stem 100 16 -4 -1 -4.1 3 1 1 0
+box collar 18 16 -4.5 -0.5 -2.5 9 2 5 0
+box armR 46 16 -3.5 9.5 -2.5 5 2 5 0
+box armL 66 16 -1.5 9.5 -2.5 5 2 5 0
+box cape 0 16 -4 1 0 8 11 1 0

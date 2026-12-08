@@ -1,0 +1,31 @@
+tex 128 128
+part body - 0 0 0 0 0 0
+part head - 0 0 0 0 0 0
+part armR - -5 2 0 0 0 0
+part armL - 5 2 0 0 0 0
+part legR - -1.9 12 0 0 0 0
+part legL - 1.9 12 0 0 0 0
+part cr1 head -2 -8 0 0.2 0 -0.3
+part cr2 head 2 -8 0 -0.2 0 0.35
+part crR armR -1 -2 0 0 0 -0.6
+part crL armL 1 -2 0 0 0 0.6
+part back0 body -2.5 3 2 -0.6 0 0
+part back1 body 0 4 2 -0.8 0 0
+part back2 body 2.5 3 2 -0.6 0 0
+box head 0 0 -4 -8 -4 8 8 8 0
+box body 32 0 -4 0 -2 8 12 4 0
+box armR 56 0 -3 -2 -2 4 12 4 0
+box armL 72 0 -1 -2 -2 4 12 4 0
+box legR 88 0 -2 0 -2 4 12 4 0
+box legL 104 0 -2 0 -2 4 12 4 0
+box cr1 120 0 -1 -6 -1 2 6 2 0
+box cr2 64 16 -1 -5 -1 2 5 2 0
+box crR 72 16 -1 -5 -1 2 5 2 0
+box crL 80 16 -1 -5 -1 2 5 2 0
+box back0 0 16 -1 -6 -1 2 6 2 0
+box back1 8 16 -1 -6 -1 2 6 2 0
+box back2 16 16 -1 -6 -1 2 6 2 0
+box armR 24 16 -3.5 9 -2.5 5 3 5 0
+box armL 44 16 -1.5 9 -2.5 5 3 5 0
+box legR 88 16 -2.5 10 -2.5 5 2 5 0
+box legL 108 16 -2.5 10 -2.5 5 2 5 0

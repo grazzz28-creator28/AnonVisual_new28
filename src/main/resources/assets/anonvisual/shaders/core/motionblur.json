@@ -1,0 +1,10 @@
+{
+  "vertex": "anonvisual:core/motionblur",
+  "fragment": "anonvisual:core/motionblur",
+  "samplers": [ { "name": "Sampler0" } ],
+  "uniforms": [
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1, 1] },
+    { "name": "Shift", "type": "float", "count": 2, "values": [0, 0] },
+    { "name": "Samples", "type": "float", "count": 1, "values": [16] }
+  ]
+}
