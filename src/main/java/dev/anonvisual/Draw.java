@@ -147,6 +147,23 @@ public final class Draw {
         disc(c, b, radius * 0.38, argb(whiten(rgb, 0.7), alpha), argb(rgb, alpha * 0.4));
     }
 
+    /** Дешёвая мягкая точка для плотных эффектов (снег, пыль, туман): четыре сектора вместо шестнадцати. */
+    public void dot(double x, double y, double z, double radius, int rgb, double alpha) {
+        double[] c = {x, y, z};
+        double[][] b = basis(x, y, z);
+        int center = argb(rgb, alpha);
+        int rim = argb(rgb, 0);
+        for (int i = 0; i < 4; i++) {
+            double a0 = Math.PI * 2 * i / 4 + 0.4;
+            double a1 = Math.PI * 2 * (i + 0.5) / 4 + 0.4;
+            double a2 = Math.PI * 2 * (i + 1) / 4 + 0.4;
+            quad(c, center,
+                    on(c, b, Math.cos(a0) * radius, Math.sin(a0) * radius), rim,
+                    on(c, b, Math.cos(a1) * radius, Math.sin(a1) * radius), rim,
+                    on(c, b, Math.cos(a2) * radius, Math.sin(a2) * radius), rim);
+        }
+    }
+
     private void disc(double[] c, double[][] b, double radius, int center, int rim) {
         int quads = 8;
         for (int i = 0; i < quads; i++) {

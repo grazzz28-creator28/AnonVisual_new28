@@ -25,7 +25,7 @@ public final class Crit {
                     && predict(player, living)) {
                 started = System.currentTimeMillis();
                 if (!living.isInvisible()) SmoothFx.crit(living, player.getYaw());
-                if (Settings.on("critEffect.sound")) {
+                if (Settings.on("critEffect.sound") && !Extras.on("sounds")) { // при включённом Sounds звук крита задаёт он
                     player.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.5f);
                 }
             }

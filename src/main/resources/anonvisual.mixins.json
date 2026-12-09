@@ -5,6 +5,6 @@
   "client": ["InGameHudMixin", "ClientWorldMixin", "ClientPropertiesMixin", "HeldItemRendererMixin", "BossBarHudMixin", "GameRendererMixin",
              "InGameOverlayRendererMixin", "ParticleManagerMixin", "WeatherRenderingMixin",
              "LightmapTextureManagerMixin", "HandledScreenAccess", "PlayerEntityRendererMixin", "HeldSwordMixin", "ServerSoundMixin", "HandledScreenMixin",
-             "InventoryScreenMixin", "CreativeScreenMixin", "ContainerScreenMixin"],
+             "InventoryScreenMixin", "CreativeScreenMixin", "SkyRenderingMixin", "ContainerScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }

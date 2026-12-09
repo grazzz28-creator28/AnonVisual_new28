@@ -19,6 +19,8 @@ public final class Ambient {
     private final List<Mote> motes = new ArrayList<>();
     private double pending; // дробный остаток ещё не созданных точек
     private int lastType = -1;
+    /** Для вайба «Зима»: добавлять ли среди снега разноцветные огни гирлянд. */
+    public boolean festive = true;
 
     public void clear() {
         motes.clear();
@@ -44,6 +46,7 @@ public final class Ambient {
             case 11 -> 9000;
             case 12 -> 2500;
             case 13 -> 8000;
+            case 14 -> 7000;
             default -> LIFE;
         };
     }
@@ -58,6 +61,7 @@ public final class Ambient {
             case 11 -> 0.25;
             case 12 -> 5;
             case 13 -> 3;
+            case 14 -> 4;
             default -> 1;
         };
     }
@@ -214,6 +218,25 @@ public final class Ambient {
                     z = m.z + WZ * 0.3 * t + drift * 0.9;
                     if (d.distance(x, y, z) < 1.8) continue;
                     d.dot(x, y, z, 1.0 + 1.1 * size, 0xDDE6EE, alpha * 0.11);
+                }
+                case 14 -> {
+                    // зимний снегопад: мягкие хлопья, ледяные снежинки-звёздочки и огни гирлянд
+                    x = m.x + WX * 0.3 * t + sway * 0.45;
+                    y = m.y - (index % 9 == 0 ? 0.18 : 1.0) * m.speed * t;
+                    z = m.z + WZ * 0.3 * t + drift * 0.4;
+                    if (d.distance(x, y, z) < 0.6) continue;
+                    if (festive && index % 9 == 0) {
+                        int[] colors = {0xFF4D5A, 0x4DFF8C, 0xFFD24D, 0x4DB8FF};
+                        int color = colors[(index / 9) % 4];
+                        double twinkle = 0.55 + 0.45 * Math.sin(t * 4 * m.speed + m.phase);
+                        d.dot(x, y, z, 0.1, color, alpha * twinkle * 0.7);
+                        d.dot(x, y, z, 0.04, 0xFFFFFF, alpha * twinkle);
+                    } else if (index % 7 == 0) {
+                        d.dot(x, y, z, 0.05, 0xDDEEFF, alpha * 0.35);
+                        d.star(x, y, z, 0.04 + 0.035 * size, t * 1.2 * m.speed + m.phase, 0xFFFFFF, alpha * 0.95);
+                    } else {
+                        d.dot(x, y, z, 0.03 + 0.035 * size, 0xFFFFFF, alpha * 0.9);
+                    }
                 }
                 case 13 -> {
                     // золотые искры: тёплые светящиеся точки медленно плывут и мерцают, часть из них со звёздным бликом

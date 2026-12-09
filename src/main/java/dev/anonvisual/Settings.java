@@ -115,7 +115,15 @@ public final class Settings {
                         "Звездопад", "Пузыри", "Густой снег", "Метель", "Дождь", "Пепел", "Туман",
                         "Пыльная буря", "Золотые искры"),
                 slider("density", "Плотность", 1, 8, 1, 2),
-                slider("radius", "Радиус вокруг", 3, 16, 1, 8));
+                slider("radius", "Радиус вокруг", 3, 16, 1, 8),
+                choice("vibe", "Вайб", 0, "Нет", "Зима"),
+                slider("snow", "Зима: густота снега", 1, 8, 1, 5),
+                toggle("cover", "Зима: снег на земле", true),
+                slider("coverRadius", "Зима: радиус снега", 6, 16, 1, 11),
+                toggle("tracks", "Зима: следы на снегу", true),
+                toggle("creak", "Зима: скрип снега", true),
+                toggle("lights", "Зима: огни гирлянд", true),
+                toggle("frost", "Зима: иней по краям", true));
         add("chinaHat", color(), slider("size", "Размер", 0.35f, 1f, 0.05f, 0.6f));
         add("wings", color(), slider("size", "Размер", 0.6f, 1.6f, 0.1f, 1f));
         add("noRender", choice("fire", "Огонь на экране", 1, "Обычный", "Низкий", "Очень низкий", "Убрать"),

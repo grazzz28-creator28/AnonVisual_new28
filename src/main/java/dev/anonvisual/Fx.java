@@ -88,6 +88,7 @@ public final class Fx {
         damage(mc);
         landing(mc);
         footsteps(mc, dx, dz);
+        Winter.track(mc, dx, dz);
         item(mc);
 
         if (LEVELS.update(mc.player.experienceLevel) && Extras.on("levelUp")) {
@@ -188,6 +189,7 @@ public final class Fx {
         Crit.render(context, mc, width, height);
         Utility.bowCharge(context, mc, width, height);
         CombatHud.ring(context, mc, width, height);
+        Winter.frost(context, width, height);
         numbers(context, mc, width, height);
         itemPopup(context, mc, width, height);
         levelBanner(context, mc, width, height);

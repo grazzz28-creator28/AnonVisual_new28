@@ -10,6 +10,8 @@ public final class Sky {
     public static int skyColor() {
         int preset = Settings.getInt("sky.preset");
         int base = preset < SKY.length ? SKY[preset] : customSky();
+        int pattern = Settings.getInt("sky.pattern");
+        if (pattern > 0) return SkyPattern.base(pattern); // под узором цвет неба задан самим узором
         if (!Settings.on("sky.shimmer")) return base;
         // перелив: цвет медленно уходит к соседнему оттенку и обратно (цикл около 12 секунд)
         float k = 0.35f * (0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() % 12000 / 12000.0 * Math.PI * 2));

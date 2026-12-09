@@ -90,7 +90,7 @@ public class MenuScreen extends Screen {
                     new Toggle("durability", "Прочность", "Предупредит о скорой поломке",
                             () -> c.durability, () -> c.durability = !c.durability)),
             List.of(
-                    new Toggle("sky", "Своё небо", "Темы или любой цвет RGB",
+                    new Toggle("sky", "Своё небо", "Цвет, узоры: облака, туманность, сияние",
                             () -> c.sky, () -> c.sky = !c.sky),
                     new Toggle("clouds", "Цвет облаков", "Перекрашивает облака",
                             () -> c.clouds, () -> c.clouds = !c.clouds),
@@ -118,6 +118,8 @@ public class MenuScreen extends Screen {
     // состояние анимаций
     private final Map<String, Float> anims = new HashMap<>();
     private final List<Toggle> models = buildModels();
+    /** Вкладки Visual без функций, которые живут на странице Models. */
+    private final List<List<Toggle>> shownPages = withoutModels();
     private float sectionPos = section;
     private long last = System.nanoTime();
     private float dt;
@@ -669,7 +671,7 @@ public class MenuScreen extends Screen {
     }
 
     private List<Toggle> page() {
-        return section == 1 ? models : pages.get(tab);
+        return section == 1 ? models : shownPages.get(tab);
     }
 
     /** Страница Models: те же переключатели, что и во вкладках Visual, только про модели. */
@@ -683,6 +685,19 @@ public class MenuScreen extends Screen {
             }
         }
         return list;
+    }
+
+    private List<List<Toggle>> withoutModels() {
+        List<String> ids = java.util.Arrays.asList(MODEL_IDS);
+        List<List<Toggle>> result = new ArrayList<>();
+        for (List<Toggle> page : pages) {
+            List<Toggle> kept = new ArrayList<>();
+            for (Toggle t : page) {
+                if (!ids.contains(t.id())) kept.add(t);
+            }
+            result.add(kept);
+        }
+        return result;
     }
 
     private int railX() {

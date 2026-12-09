@@ -211,6 +211,7 @@ public final class SmoothFx {
             TRAIL.clear();
             ARROWS.clear();
             AMBIENT.clear();
+            Winter.clear();
             petAt = null;
             TargetEsp.clear();
         }
@@ -232,6 +233,7 @@ public final class SmoothFx {
         aura(draw, mc, now, delta);
         costume(draw, mc, now, delta);
         pet(draw, mc, now, delta, dt);
+        Winter.render(draw, mc, now);
         ambient(draw, mc, now, dt);
         TargetEsp.render(draw, mc, now, delta, dt);
         blockOverlay(draw, mc, now, camera);
@@ -358,9 +360,16 @@ public final class SmoothFx {
             return;
         }
         if (!mc.isPaused()) {
-            AMBIENT.update(RANDOM, dt, Settings.getInt("ambient.density"), Settings.get("ambient.radius"),
-                    mc.player.getX(), mc.player.getY(), mc.player.getZ(), now);
+            boolean winter = Winter.active();
+            int type = winter ? 14 : Settings.getInt("ambient.type");
+            // осадки и пыль идут только под открытым небом, под крышей их нет
+            boolean weather = type == 7 || type == 8 || type == 9 || type == 12 || type == 14;
+            boolean spawn = !weather || mc.world.isSkyVisible(mc.player.getBlockPos());
+            AMBIENT.festive = Settings.on("ambient.lights");
+            int density = winter ? Settings.getInt("ambient.snow") : Settings.getInt("ambient.density");
+            AMBIENT.update(RANDOM, dt, density, Settings.get("ambient.radius"),
+                    mc.player.getX(), mc.player.getY(), mc.player.getZ(), now, type, spawn);
         }
-        AMBIENT.draw(draw, now, Settings.getInt("ambient.type"));
+        AMBIENT.draw(draw, now, Winter.active() ? 14 : Settings.getInt("ambient.type"));
     }
 }
