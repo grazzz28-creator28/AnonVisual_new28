@@ -119,7 +119,9 @@ public final class Settings {
                 choice("vibe", "Вайб", 0, "Нет", "Зима"),
                 slider("snow", "Зима: густота снега", 1, 8, 1, 5),
                 toggle("cover", "Зима: снег на земле", true),
-                slider("coverRadius", "Зима: радиус снега", 6, 16, 1, 11),
+                slider("snowDepth", "Зима: глубина снега", 0.5f, 2f, 0.1f, 1f),
+                toggle("coverAll", "Зима: снег на всю прорисовку", true),
+                slider("coverRadius", "Зима: дальность снега (чанки)", 2, 32, 1, 8),
                 toggle("tracks", "Зима: следы на снегу", true),
                 toggle("creak", "Зима: скрип снега", true),
                 toggle("lights", "Зима: огни гирлянд", true),
@@ -251,7 +253,10 @@ public final class Settings {
                 "Белые", "Розовые", "Лиловые", "Золотые", "Тёмные", "Свой"),
                 palette("custom", "Свой цвет облаков"));
         add("stars", slider("brightness", "Яркость звёзд", 0.1f, 1f, 0.05f, 0.6f));
-        add("dayTime", slider("hour", "Час суток", 0, 23, 1, 18));
+        add("dayTime", choice("mode", "Режим", 0, "Стоит на месте", "Идёт время"),
+                choice("preset", "Время", 6, "Рассвет", "Утро", "Полдень", "Закат", "Ночь", "Полночь", "Свой час"),
+                slider("hour", "Свой час", 0, 23.75f, 0.25f, 18),
+                slider("speed", "Скорость хода", 0.5f, 20f, 0.5f, 4f));
 
         add("crosshair", color(), slider("length", "Длина", 1, 10, 1, 3),
                 slider("gap", "Отступ", 0, 8, 1, 3), slider("thickness", "Толщина", 1, 3, 1, 1),

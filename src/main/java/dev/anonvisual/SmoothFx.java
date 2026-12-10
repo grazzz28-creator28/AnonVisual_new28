@@ -221,9 +221,15 @@ public final class SmoothFx {
         if (matrices == null) return;
 
         VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
-        VertexConsumer buffer = immediate.getBuffer(RenderLayer.getDebugQuads());
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         Vec3d camera = context.camera().getPos();
+        // сначала снег: он рисуется своим слоем с текстурой и светом мира, а уже поверх него частицы и следы
+        RenderLayer snowLayer = Winter.layer(mc);
+        if (snowLayer != null) {
+            Winter.renderSnow(immediate.getBuffer(snowLayer), matrix, camera, mc, now);
+            immediate.draw(snowLayer);
+        }
+        VertexConsumer buffer = immediate.getBuffer(RenderLayer.getDebugQuads());
         Draw draw = new Draw((x, y, z, color) -> buffer.vertex(matrix, x, y, z).color(color),
                 camera.x, camera.y, camera.z);
         float delta = context.tickCounter().getTickDelta(true);
