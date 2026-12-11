@@ -24,8 +24,11 @@ public class InventoryScreenMixin {
             int x = a.anonvisual$x();
             int y = a.anonvisual$y();
             // фигура игрока, как в обычном окне
-            InventoryScreen.drawEntity(context, x + 26, y + 8, x + 75, y + 78, 30, 0.0625F,
-                    mouseX, mouseY, mc.player);
+            try {
+                InventoryScreen.drawEntity(context, x + 26, y + 8, x + 75, y + 78, 30, 0.0625F,
+                        mouseX, mouseY, mc.player);
+            } catch (Throwable ignored) {
+            }
         }
         ci.cancel();
     }

@@ -15,25 +15,26 @@ import java.util.function.BooleanSupplier;
 public class MenuScreen extends Screen {
     private record Toggle(String id, String name, String info, BooleanSupplier get, Runnable flip) {}
 
-    private static final int W = 660;
-    private static final int H = 340;
+    // размеры считаются под экран в layout(): макет вытянут по пропорциям 16:9
+    private static int W = 760;
+    private static int H = 428;
     // левая панель, центр (категории и функции) и правая панель настроек
-    private static final int SB_X = 8, SB_Y = 46, SB_W = 108, SB_H = H - 54;
-    private static final int CT_X = 122, CT_W = 330;
-    private static final int CAT_Y = 46, CAT_H = 32;
-    private static final int FN_Y = 84, FN_H = H - 8 - 84;
-    private static final int RP_X = 458, RP_Y = 46, RP_W = 194, RP_H = H - 54;
-    private static final int COLS = 3, TILE_W = 100, TILE_H = 50, TILE_GAP = 6, ROWS_VIS = 4;
+    private static int SB_X = 14, SB_Y = 70, SB_W = 118, SB_H = H - 70 - 14;
+    private static int CT_X = 140, CT_W = 299;
+    private static int CAT_Y = 70, CAT_H = 66;
+    private static int FN_Y = 144, FN_H = 270;
+    private static int RP_X = 447, RP_Y = 70, RP_W = 299, RP_H = H - 70 - 14;
+    private static final int COLS = 3, TILE_H = 56, TILE_GAP = 6;
+    private static int TILE_W = 90, ROWS_VIS = 3, TAB_W = 31;
     // прокрутка каждой вкладки запоминается до выхода из игры
     private static final int[] listScroll = new int[10]; // 9 вкладок Visual и страница Models
     private static final int SET_ROW = 34;
     private static final int VISIBLE = 6;
     private static final int THEME_W = 50;
     private static final String[] TABS = {"HUD", "Инфо", "Ввод", "Бой", "Мир", "Экран", "Небо", "Цели", "UI"};
-    private static final int TAB_W = (CT_W - 12) / 9;
     private static int tab = 0; // вкладка запоминается до выхода из игры
     private static int section = 0; // боковая вкладка: 0 Visual, 1 Models
-    private static final String[] SECTIONS = {"Visual", "Models"};
+    private static final String[] SECTIONS = {"Главная", "Models"};
     // функции с 3D-моделями: они же остались и в своих вкладках Visual
     private static final String[] MODEL_IDS = {"customModels", "customSword", "chinaHat", "wings"};
 
@@ -209,6 +210,35 @@ public class MenuScreen extends Screen {
         super(Text.literal("AnonVisual"));
     }
 
+    /** Раскладка меню под размер окна. */
+    private void layout() {
+        W = Math.min(760, width - 8);
+        H = Math.min(428, height - 6);
+        SB_X = 14;
+        SB_Y = 70;
+        SB_W = 118;
+        SB_H = H - SB_Y - 14;
+        CT_X = SB_X + SB_W + 8;
+        int rest = W - 2 * SB_X - SB_W - 16;
+        CT_W = rest / 2;
+        RP_W = rest - CT_W;
+        RP_X = CT_X + CT_W + 8;
+        RP_Y = SB_Y;
+        RP_H = SB_H;
+        CAT_Y = SB_Y;
+        CAT_H = 66;
+        FN_Y = CAT_Y + CAT_H + 8;
+        FN_H = SB_Y + SB_H - FN_Y;
+        TILE_W = (CT_W - 16 - 2 * TILE_GAP) / COLS;
+        ROWS_VIS = Math.max(1, (FN_H - 30) / (TILE_H + TILE_GAP));
+        TAB_W = (CT_W - 12) / 9;
+    }
+
+    @Override
+    protected void init() {
+        layout();
+    }
+
     private int left() {
         return (width - W) / 2;
     }
@@ -257,6 +287,32 @@ public class MenuScreen extends Screen {
         Glass.fill(context, x + 1.5f + on * (13 - stretch), y + 1.5f, 10 + stretch, 10, 5, 0xFFFFFF, alpha);
     }
 
+    /** Контур куба, значок категорий. */
+    private void cubeIcon(DrawContext context, int x, int y, int s, int color, float alpha) {
+        int h = s / 2;
+        Glass.fill(context, x + 1, y + 2, s - 2, s - 2, 3, color, 0.9f * alpha);
+        Glass.fill(context, x + 3, y + 4, s - 6, s - 6, 2, body(), 0.95f * alpha);
+        Glass.fill(context, x + h - 1, y + h - 1, 3, 3, 1.5f, color, alpha);
+    }
+
+    /** Звезда: ромб поверх квадрата, повёрнутого на 45 градусов. */
+    private void starIcon(DrawContext context, int x, int y, int s, int color, float alpha) {
+        float c0 = s / 2f;
+        Glass.fill(context, x + c0 - 1.5f, y, 3, s, 1.5f, color, alpha);
+        Glass.fill(context, x, y + c0 - 1.5f, s, 3, 1.5f, color, alpha);
+        Glass.fill(context, x + 2.5f, y + 2.5f, s - 5, s - 5, 3, color, 0.85f * alpha);
+    }
+
+    private int body() {
+        return c.lightTheme ? 0xEDE6FF : 0x120A30;
+    }
+
+    /** Тёмная карточка с тонкой фиолетовой обводкой, как в макете. */
+    private void card(DrawContext context, float x, float y, float w, float h, float r, float a, float glow) {
+        Glass.fill(context, x, y, w, h, r, c.accentColor(), (0.32f + 0.5f * glow) * a);
+        Glass.fill(context, x + 1, y + 1, w - 2, h - 2, r - 1, body(), 0.84f * a);
+    }
+
     private int pickerX() {
         return (width - 320) / 2;
     }
@@ -267,6 +323,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        layout();
         long now = System.nanoTime();
         dt = Math.min(0.05f, (now - last) / 1_000_000_000f);
         last = now;
@@ -307,12 +364,17 @@ public class MenuScreen extends Screen {
         int panelX = (width - panelW) / 2;
         int panelY = Math.round(IslandAnim.lerp(fromY, y, kd));
         float radius = IslandAnim.lerp(c.island ? Island.H / 2f : 18, 22, IslandAnim.clamp(kh));
-        float tint = IslandAnim.lerp(0.1f, 0.08f, IslandAnim.clamp(kh));
+        float tint = IslandAnim.lerp(0.1f, 0.06f, IslandAnim.clamp(kh));
+        int winColor = c.lightTheme ? 0xDCD2FF : 0x0A0420;
         int glassColor = c.island
-                ? Theme.mix(Settings.color("island"), c.accentColor(), IslandAnim.clamp(kh))
-                : c.accentColor();
+                ? Theme.mix(Settings.color("island"), winColor, IslandAnim.clamp(kh))
+                : winColor;
+        // фон за меню: тёмно-фиолетовая вуаль на весь экран, как на макете
+        float veil = IslandAnim.clamp(kh) * IslandAnim.clamp(kh);
+        context.fillGradient(0, 0, width, height, argb(c.lightTheme ? 0xD9CCFF : 0x120632, 0.72f * veil),
+                argb(c.lightTheme ? 0xC4B3FF : 0x05020F, 0.84f * veil));
         if (c.island || open > 0.5f) {
-            Glass.panel(context, panelX, panelY, panelW, panelH, radius, glassColor, tint);
+            Glass.panel(context, panelX, panelY, panelW, panelH, radius, glassColor, tint, 0.04f + 0.24f * (1 - veil));
         } else {
             Glass.fill(context, panelX, panelY, panelW, panelH, radius, Theme.overlay(),
                     0.1f * IslandAnim.smooth(open * 2));
@@ -372,33 +434,32 @@ public class MenuScreen extends Screen {
 
     private void renderHeader(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
         int accent = c.accentColor();
-        // знак: стеклянный квадрат с буквой
-        Glass.fill(context, x + 14, y + 8, 28, 28, 9, accent, 0.85f * alpha);
-        Glass.fill(context, x + 16, y + 10, 24, 12, 6, 0xFFFFFF, 0.18f * alpha);
-        bigText(context, "A", x + 23, y + 14, 1.5f, 0xFFFFFF, alpha);
-        bigText(context, "AnonVisual", x + 50, y + 7, 1.6f, 0xFFFFFF, alpha);
-        text(context, "Modern Minecraft Visuals", x + 51, y + 26, 0xC4C8DA, alpha);
+        // знак: большая звезда со свечением
+        Glass.fill(context, x + 8, y + 5, 52, 52, 26, accent, 0.25f * alpha);
+        starIcon(context, x + 14, y + 11, 40, accent, alpha);
+        Glass.fill(context, x + 28, y + 25, 12, 12, 6, 0xFFFFFF, 0.85f * alpha);
+        bigText(context, "AnonVisual", x + 70, y + 12, 2.2f, 0xFFFFFF, alpha);
+        text(context, "Modern Minecraft Visuals", x + 71, y + 36, 0xC4C8DA, alpha);
 
-        boolean overClose = live && inside(mx, my, left() + W - 34, top() + 10, 22, 22);
+        // две квадратные кнопки: «–» переключает тёмную и светлую тему, «x» закрывает меню
+        boolean overTheme = live && inside(mx, my, left() + W - 76, top() + 12, 30, 30);
+        float themeHover = anim("theme.btn", overTheme ? 1 : 0, 18);
+        card(context, x + W - 76, y + 12, 30, 30, 9, alpha, themeHover);
+        Glass.fill(context, x + W - 66, y + 26, 10, 2, 1, 0xFFFFFF, alpha);
+        boolean overClose = live && inside(mx, my, left() + W - 40, top() + 12, 30, 30);
         float hover = anim("close", overClose ? 1 : 0, 18);
-        Glass.fill(context, x + W - 34, y + 10, 22, 22, 8, hover > 0.5f ? 0xFF5C6C : Theme.overlay(),
-                (0.12f + 0.3f * hover) * alpha);
-        centered(context, "x", x + W - 34, 22, y + 17, 0xFFFFFF, alpha);
-
-        int themeX = x + W - 44 - THEME_W * 2;
-        float themePos = anim("theme", c.lightTheme ? 1 : 0, 16);
-        Glass.fill(context, themeX, y + 13, THEME_W * 2, 16, 8, Theme.overlay(), 0.08f * alpha);
-        Glass.fill(context, themeX + themePos * THEME_W, y + 13, THEME_W, 16, 8, accent, 0.75f * alpha);
-        centered(context, "Тёмная", themeX, THEME_W, y + 17, 0xFFFFFF, alpha);
-        centered(context, "Светлая", themeX + THEME_W, THEME_W, y + 17, 0xFFFFFF, alpha);
+        card(context, x + W - 40, y + 12, 30, 30, 9, alpha, hover);
+        if (hover > 0.01f) Glass.fill(context, x + W - 39, y + 13, 28, 28, 8, 0xFF5C6C, 0.5f * hover * alpha);
+        centered(context, "x", x + W - 40, 30, y + 23, 0xFFFFFF, alpha);
     }
 
     private void renderSidebar(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
         int accent = c.accentColor();
         int sx = x + SB_X;
         int sy = y + SB_Y;
-        Glass.fill(context, sx, sy, SB_W, SB_H, 14, Theme.overlay(), 0.07f * alpha);
-        Glass.fill(context, sx + 6, sy + 6 + sectionPos * 34, SB_W - 12, 30, 10, accent, 0.7f * alpha);
+        card(context, sx, sy, SB_W, SB_H, 14, alpha, 0f);
+        Glass.fill(context, sx + 4, sy + 4 + sectionPos * 34, SB_W - 8, 34, 11, 0xFFFFFF, 0.55f * alpha);
+        Glass.fill(context, sx + 5, sy + 5 + sectionPos * 34, SB_W - 10, 32, 10, accent, 0.9f * alpha);
         for (int i = 0; i < 2; i++) {
             int by = sy + 6 + i * 34;
             boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 34, SB_W - 12, 30);
@@ -452,18 +513,20 @@ public class MenuScreen extends Screen {
         int accent = c.accentColor();
         int px = x + CT_X;
         int py = y + CAT_Y;
-        Glass.fill(context, px, py, CT_W, CAT_H, 14, Theme.overlay(), 0.07f * alpha);
+        card(context, px, py, CT_W, CAT_H, 14, alpha, 0f);
+        cubeIcon(context, px + 12, py + 7, 12, accent, alpha);
+        text(context, "Категории", px + 30, py + 9, 0xFFFFFF, alpha);
         if (section == 1) {
-            Glass.fill(context, px + 6, py + 6, CT_W - 12, 20, 10, accent, 0.75f * alpha);
-            centered(context, "Models: 3D-модели", px, CT_W, py + 12, 0xFFFFFF, alpha);
+            Glass.fill(context, px + 6, py + 24, CT_W - 12, 20, 10, accent, 0.75f * alpha);
+            centered(context, "Models: 3D-модели", px, CT_W, py + 30, 0xFFFFFF, alpha);
             return;
         }
         float travel = Math.min(1, Math.abs(tab - tabPos));
         float stretch = travel * 12;
         float hx = px + 6 + tabPos * TAB_W - (slideDir > 0 ? stretch : 0);
-        Glass.fill(context, hx, py + 6, TAB_W + stretch, 20, 10, accent, 0.75f * alpha);
+        Glass.fill(context, hx, py + 24, TAB_W + stretch, 20, 10, accent, 0.9f * alpha);
         for (int i = 0; i < TABS.length; i++) {
-            centered(context, TABS[i], px + 6 + i * TAB_W, TAB_W, py + 12, 0xFFFFFF, alpha);
+            centered(context, TABS[i], px + 6 + i * TAB_W, TAB_W, py + 30, 0xFFFFFF, alpha);
         }
     }
 
@@ -486,9 +549,9 @@ public class MenuScreen extends Screen {
         int accent = c.accentColor();
         int px = x + CT_X;
         int py = y + FN_Y;
-        Glass.fill(context, px, py, CT_W, FN_H, 14, Theme.overlay(), 0.07f * alpha);
-        Glass.fill(context, px + 12, py + 9, 8, 8, 4, accent, alpha);
-        text(context, "Функции визуала", px + 26, py + 9, 0xFFFFFF, alpha);
+        card(context, px, py, CT_W, FN_H, 14, alpha, 0f);
+        starIcon(context, px + 11, py + 7, 13, accent, alpha);
+        text(context, "Функции визуала", px + 30, py + 9, 0xFFFFFF, alpha);
 
         List<Toggle> list = page();
         int hovered = live ? tileAt(mx, my) : -1;
@@ -513,18 +576,18 @@ public class MenuScreen extends Screen {
             float on = anim("on." + t.id(), t.get().getAsBoolean() ? 1 : 0, 16);
             boolean chosen = selected != null && selected.id().equals(t.id());
 
-            Glass.fill(context, tx, ty, TILE_W, TILE_H, 12, Theme.overlay(), (0.08f + 0.1f * hover) * a);
-            if (on > 0.01f) Glass.fill(context, tx, ty, TILE_W, TILE_H, 12, accent, 0.22f * on * a);
+            card(context, tx, ty, TILE_W, TILE_H, 12, a, Math.max(on, hover * 0.5f));
+            if (on > 0.01f) Glass.fill(context, tx + 1, ty + 1, TILE_W - 2, TILE_H - 2, 11, accent, 0.18f * on * a);
             if (chosen) {
                 Glass.fill(context, tx, ty + TILE_H - 3, TILE_W, 3, 1.5f, accent, a);
             }
             // значок: кружок с первой буквой; у включённой функции он залит цветом
-            Glass.fill(context, tx + TILE_W / 2f - 11, ty + 6 - hover * 1.5f, 22, 22, 11,
-                    on > 0.5f ? accent : Theme.overlay(), (on > 0.5f ? 0.9f : 0.22f) * a);
             String letter = t.name().isEmpty() ? "?" : t.name().substring(0, 1).toUpperCase();
-            centered(context, letter, tx + TILE_W / 2 - 11, 22, ty + 13 - Math.round(hover * 1.5f), 0xFFFFFF, a);
+            int lw = Math.round(textRenderer.getWidth(letter) * 2f);
+            bigText(context, letter, tx + (TILE_W - lw) / 2, ty + 11 - Math.round(hover * 1.5f), 2f,
+                    on > 0.5f ? accent : 0xC4C8DA, a);
             String name = textRenderer.trimToWidth(t.name(), TILE_W - 8);
-            centered(context, name, tx, TILE_W, ty + 34, 0xFFFFFF, a);
+            centered(context, name, tx, TILE_W, ty + TILE_H - 17, 0xFFFFFF, a);
             if (Binds.has(t.id())) {
                 Glass.fill(context, tx + TILE_W - 12, ty + 5, 6, 6, 3, 0xFFD93D, 0.9f * a);
             }
@@ -549,7 +612,7 @@ public class MenuScreen extends Screen {
         int accent = c.accentColor();
         int rx = x + RP_X;
         int ry = y + RP_Y;
-        Glass.fill(context, rx, ry, RP_W, RP_H, 14, Theme.overlay(), 0.07f * alpha);
+        card(context, rx, ry, RP_W, RP_H, 14, alpha, selected != null ? 0.3f : 0f);
         if (selected == null) {
             centered(context, "Кастомизация", rx, RP_W, ry + RP_H / 2 - 12, 0xFFFFFF, alpha);
             centered(context, "ПКМ по функции", rx, RP_W, ry + RP_H / 2 + 2, 0xC4C8DA, alpha);
@@ -868,12 +931,15 @@ public class MenuScreen extends Screen {
 
     /** Шапка, боковая панель и вкладки категорий. */
     private void clickChrome(double mx, double my, int x, int y) {
-        if (inside(mx, my, x + W - 34, y + 10, 22, 22)) {
+        if (inside(mx, my, x + W - 40, y + 12, 30, 30)) {
             close();
             return;
         }
+        if (inside(mx, my, x + W - 76, y + 12, 30, 30)) {
+            c.lightTheme = !c.lightTheme;
+            return;
+        }
         for (int i = 0; i < 2; i++) {
-            if (inside(mx, my, x + W - 44 - THEME_W * 2 + i * THEME_W, y + 13, THEME_W, 16)) c.lightTheme = i == 1;
             if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 34, SB_W - 12, 30)) setSection(i);
         }
         for (int i = 0; i <= Config.ACCENTS.length; i++) {
@@ -885,7 +951,7 @@ public class MenuScreen extends Screen {
         if (inside(mx, my, x + SB_X + 6, y + SB_Y + SB_H - 30, SB_W - 12, 22)) client.setScreen(new HudEditorScreen());
         if (section == 0) {
             for (int i = 0; i < TABS.length; i++) {
-                if (inside(mx, my, x + CT_X + 6 + i * TAB_W, y + CAT_Y + 6, TAB_W, 20)) selectTab(i);
+                if (inside(mx, my, x + CT_X + 6 + i * TAB_W, y + CAT_Y + 24, TAB_W, 20)) selectTab(i);
             }
         }
     }

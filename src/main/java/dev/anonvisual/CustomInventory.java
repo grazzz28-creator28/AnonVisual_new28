@@ -40,10 +40,18 @@ public final class CustomInventory {
     private static long stamp = Long.MIN_VALUE;
     private static long nextCheck;
 
+    /** Если рисование окна хоть раз упало, функция отключается до перезапуска, а окно остаётся обычным. */
+    private static boolean broken;
+
     private CustomInventory() {}
 
+    private static void fail(Throwable t) {
+        if (!broken) t.printStackTrace();
+        broken = true;
+    }
+
     public static boolean supports(Screen screen) {
-        return Extras.on("customInventory")
+        return !broken && Extras.on("customInventory")
                 && (screen instanceof InventoryScreen || screen instanceof GenericContainerScreen
                 || screen instanceof ShulkerBoxScreen || screen instanceof CraftingScreen
                 || screen instanceof CreativeInventoryScreen);
@@ -97,6 +105,15 @@ public final class CustomInventory {
 
     /** Рисует фон окна. Возвращает true, если обычный фон рисовать не нужно. */
     public static boolean background(DrawContext context, HandledScreen<?> screen) {
+        try {
+            return background0(context, screen);
+        } catch (Throwable t) {
+            fail(t);
+            return false;
+        }
+    }
+
+    private static boolean background0(DrawContext context, HandledScreen<?> screen) {
         if (!supports(screen)) return false;
         HandledScreenAccess a = (HandledScreenAccess) screen;
         int x = a.anonvisual$x();
@@ -145,6 +162,8 @@ public final class CustomInventory {
             int ty = top ? y - 28 : y + h - 4;
             boolean on = group == selected;
             Glass.fill(context, tx, ty, 26, 32, 7, on ? tint : 0x000000, on ? 0.55f : 0.30f);
+            // обычный фон рисовал и значки вкладок, поэтому при замене фона их рисуем сами
+            context.drawItem(group.getIcon(), tx + 5, ty + (top ? 9 : 7));
         }
         // полоса прокрутки списка предметов
         if (selected != null && selected.hasScrollbar()) {
@@ -158,6 +177,14 @@ public final class CustomInventory {
 
     /** Только для творческого инвентаря: фигура игрока на вкладке «Инвентарь». */
     public static void creativeExtras(DrawContext context, HandledScreen<?> screen, int mouseX, int mouseY) {
+        try {
+            creativeExtras0(context, screen, mouseX, mouseY);
+        } catch (Throwable t) {
+            fail(t);
+        }
+    }
+
+    private static void creativeExtras0(DrawContext context, HandledScreen<?> screen, int mouseX, int mouseY) {
         ItemGroup selected = CreativeAccess.anonvisual$tab();
         MinecraftClient mc = MinecraftClient.getInstance();
         if (selected == null || mc.player == null || selected.getType() != ItemGroup.Type.INVENTORY) return;
@@ -171,6 +198,14 @@ public final class CustomInventory {
 
     /** Верстак: стрелка между сеткой крафта и результатом. */
     public static void craftingExtras(DrawContext context, HandledScreen<?> screen) {
+        try {
+            craftingExtras0(context, screen);
+        } catch (Throwable t) {
+            fail(t);
+        }
+    }
+
+    private static void craftingExtras0(DrawContext context, HandledScreen<?> screen) {
         HandledScreenAccess a = (HandledScreenAccess) screen;
         int x = a.anonvisual$x();
         int y = a.anonvisual$y();
@@ -179,6 +214,14 @@ public final class CustomInventory {
 
     /** Только для окна инвентаря: рамка под фигурой игрока и стрелка крафта. */
     public static void inventoryExtras(DrawContext context, HandledScreen<?> screen) {
+        try {
+            inventoryExtras0(context, screen);
+        } catch (Throwable t) {
+            fail(t);
+        }
+    }
+
+    private static void inventoryExtras0(DrawContext context, HandledScreen<?> screen) {
         HandledScreenAccess a = (HandledScreenAccess) screen;
         int x = a.anonvisual$x();
         int y = a.anonvisual$y();
@@ -188,6 +231,14 @@ public final class CustomInventory {
 
     /** Надписи окна светлым цветом: тёмные стандартные не видны на тёмном стекле. */
     public static void titles(DrawContext context, HandledScreen<?> screen, boolean withPlayerTitle) {
+        try {
+            titles0(context, screen, withPlayerTitle);
+        } catch (Throwable t) {
+            fail(t);
+        }
+    }
+
+    private static void titles0(DrawContext context, HandledScreen<?> screen, boolean withPlayerTitle) {
         HandledScreenAccess a = (HandledScreenAccess) screen;
         MinecraftClient mc = MinecraftClient.getInstance();
         TextRenderer font = mc.textRenderer;
