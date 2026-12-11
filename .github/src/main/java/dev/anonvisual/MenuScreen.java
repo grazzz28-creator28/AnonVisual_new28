@@ -1,0 +1,1129 @@
+package dev.anonvisual;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+public class MenuScreen extends Screen {
+    private record Toggle(String id, String name, String info, BooleanSupplier get, Runnable flip) {}
+
+    // размеры считаются под экран в layout(): макет вытянут по пропорциям 16:9
+    private static int W = 760;
+    private static int H = 428;
+    // левая панель, центр (категории и функции) и правая панель настроек
+    private static int SB_X = 14, SB_Y = 70, SB_W = 118, SB_H = H - 70 - 14;
+    private static int CT_X = 140, CT_W = 299;
+    private static int CAT_Y = 70, CAT_H = 66;
+    private static int FN_Y = 144, FN_H = 270;
+    private static int RP_X = 447, RP_Y = 70, RP_W = 299, RP_H = H - 70 - 14;
+    private static final int COLS = 3, TILE_H = 56, TILE_GAP = 6;
+    private static int TILE_W = 90, ROWS_VIS = 3, TAB_W = 31;
+    // прокрутка каждой вкладки запоминается до выхода из игры
+    private static final int[] listScroll = new int[10]; // 9 вкладок Visual и страница Models
+    private static final int SET_ROW = 34;
+    private static final int VISIBLE = 6;
+    private static final int THEME_W = 50;
+    private static final String[] TABS = {"HUD", "Инфо", "Ввод", "Бой", "Мир", "Экран", "Небо", "Цели", "UI"};
+    private static int tab = 0; // вкладка запоминается до выхода из игры
+    private static int section = 0; // боковая вкладка: 0 Visual, 1 Models
+    private static final String[] SECTIONS = {"Главная", "Models"};
+    // функции с 3D-моделями: они же остались и в своих вкладках Visual
+    private static final String[] MODEL_IDS = {"customModels", "customSword", "chinaHat", "wings"};
+
+    private final Config c = AnonVisual.config;
+    private final List<List<Toggle>> pages = withExtras(List.of(
+            List.of(
+                    new Toggle("island", "Верхняя плашка", "Название и время; меню из неё",
+                            () -> c.island, () -> c.island = !c.island),
+                    new Toggle("fps", "Счётчик FPS", "Показывает кадры в секунду",
+                            () -> c.fps, () -> c.fps = !c.fps),
+                    new Toggle("coords", "Координаты", "Твоя позиция в мире: X, Y, Z",
+                            () -> c.coords, () -> c.coords = !c.coords),
+                    new Toggle("armor", "Броня", "Надетая броня и её прочность",
+                            () -> c.armor, () -> c.armor = !c.armor),
+                    new Toggle("effects", "Эффекты зелий", "Активные эффекты и их время",
+                            () -> c.effects, () -> c.effects = !c.effects)),
+            List.of(
+                    new Toggle("ping", "Пинг", "Задержка связи с сервером",
+                            () -> c.ping, () -> c.ping = !c.ping),
+                    new Toggle("clock", "Часы", "Настоящее время на компьютере",
+                            () -> c.clock, () -> c.clock = !c.clock),
+                    new Toggle("speed", "Скорость", "Скорость движения по земле",
+                            () -> c.speed, () -> c.speed = !c.speed),
+                    new Toggle("direction", "Направление", "В какую сторону света смотришь",
+                            () -> c.direction, () -> c.direction = !c.direction)),
+            List.of(
+                    new Toggle("keys", "Клавиши на экране", "Подсвечивает W, A, S, D и пробел",
+                            () -> c.keys, () -> c.keys = !c.keys),
+                    new Toggle("cps", "Счётчик CPS", "Клики за секунду: ЛКМ и ПКМ",
+                            () -> c.cps, () -> c.cps = !c.cps),
+                    new Toggle("mouse", "Кнопки мыши", "Подсвечивает ЛКМ и ПКМ",
+                            () -> c.mouse, () -> c.mouse = !c.mouse),
+                    new Toggle("item", "Предмет в руке", "Прочность или количество",
+                            () -> c.item, () -> c.item = !c.item)),
+            List.of(
+                    new Toggle("crosshair", "Свой прицел", "Прицел в цвет оформления",
+                            () -> c.crosshair, () -> c.crosshair = !c.crosshair),
+                    new Toggle("hitParticles", "Эффект удара", "Вспышка при ударе по мобу и блоку",
+                            () -> c.hitParticles, () -> c.hitParticles = !c.hitParticles)),
+            List.of(
+                    new Toggle("trail", "След за игроком", "Цветной след, когда ты идёшь",
+                            () -> c.trail, () -> c.trail = !c.trail),
+                    new Toggle("jumpRing", "Круг при прыжке", "Цветное кольцо под ногами",
+                            () -> c.jumpRing, () -> c.jumpRing = !c.jumpRing),
+                    new Toggle("aura", "Аура", "Огни кружат вокруг тебя",
+                            () -> c.aura, () -> c.aura = !c.aura),
+                    new Toggle("blockOutline", "Подсветка блока", "Цветной контур блока под прицелом",
+                            () -> c.blockOutline, () -> c.blockOutline = !c.blockOutline)),
+            List.of(
+                    new Toggle("watermark", "Водяной знак", "Плашка с названием AnonVisual",
+                            () -> c.watermark, () -> c.watermark = !c.watermark),
+                    new Toggle("vignette", "Виньетка", "Цветное свечение по краям",
+                            () -> c.vignette, () -> c.vignette = !c.vignette),
+                    new Toggle("lowHealth", "Мало здоровья", "Красные края при низком HP",
+                            () -> c.lowHealth, () -> c.lowHealth = !c.lowHealth),
+                    new Toggle("durability", "Прочность", "Предупредит о скорой поломке",
+                            () -> c.durability, () -> c.durability = !c.durability)),
+            List.of(
+                    new Toggle("sky", "Своё небо", "Цвет, узоры: облака, туманность, сияние",
+                            () -> c.sky, () -> c.sky = !c.sky),
+                    new Toggle("clouds", "Цвет облаков", "Перекрашивает облака",
+                            () -> c.clouds, () -> c.clouds = !c.clouds),
+                    new Toggle("stars", "Звёзды", "Звёзды даже днём",
+                            () -> c.stars, () -> c.stars = !c.stars),
+                    new Toggle("dayTime", "Время суток", "Своё время: стоит на месте или идёт быстрее, видно только тебе",
+                            () -> c.dayTime, () -> c.dayTime = !c.dayTime)),
+            List.of(
+                    new Toggle("targetHud", "Инфо о цели", "Здоровье и броня под прицелом",
+                            () -> c.targetHud, () -> c.targetHud = !c.targetHud),
+                    new Toggle("hitCounter", "Серия ударов", "Удары подряд по одной цели",
+                            () -> c.hitCounter, () -> c.hitCounter = !c.hitCounter),
+                    new Toggle("deathMarker", "Метка смерти", "Где ты погиб в этот раз",
+                            () -> c.deathMarker, () -> c.deathMarker = !c.deathMarker)),
+            List.of(
+                    new Toggle("hotbar", "Стеклянный хотбар", "Прозрачная капсула с номерами",
+                            () -> c.hotbar, () -> c.hotbar = !c.hotbar),
+                    new Toggle("hotbarAnim", "Анимация ячеек", "Жидкое переключение слотов",
+                            () -> c.hotbarAnim, () -> c.hotbarAnim = !c.hotbarAnim),
+                    new Toggle("optimization", "Optimization", "Больше FPS после закрытия меню",
+                            () -> c.optimization, () -> c.optimization = !c.optimization),
+                    new Toggle("hands", "Руки и предметы", "Размер, положение и наклон",
+                            () -> c.hands, () -> c.hands = !c.hands))));
+
+    // состояние анимаций
+    private final Map<String, Float> anims = new HashMap<>();
+    private final List<Toggle> models = buildModels();
+    /** Вкладки Visual без функций, которые живут на странице Models. */
+    private final List<List<Toggle>> shownPages = withoutModels();
+    private float sectionPos = section;
+    private long last = System.nanoTime();
+    private float dt;
+    private float open = 0; // 0 = плашка, 1 = меню
+    private boolean closing;
+    private float closeOpen, closeW, closeH, closeDrop; // что было на экране в начале закрытия
+    private float tabPos = tab;
+    private float pageTime = 0;
+    private float listPos = listScroll[idx()];
+    private int slideDir = 1;
+    private float settingsTime = 1;
+    private float sliderX, sliderW;
+    private Toggle selected;
+    private boolean waitingKey; // ждём клавишу для выбранной функции
+    private int scroll = 0;
+    private float scrollPos = 0;
+
+    private Settings.Setting slider;
+    private ColorPicker picker;
+    private float pickerAnim = 0;
+    private int pickerDrag = 0; // 1 = квадрат, 2 = полоса оттенков
+
+    // разметка палитры относительно панели
+    private static final int SV_X = 16, SV_Y = 36, SV_W = 220, SV_H = 112;
+    private static final int HUE_Y = 156, HUE_W = 288, HUE_H = 10;
+    private static final int[] QUICK = {0xFFFFFF, 0xFF5C6C, 0xFF9F43, 0xFFD93D, 0x7CFF6B, 0x2ED9A5,
+            0x35D0FF, 0x4B7BFF, 0x8B7CFF, 0xC56CF0, 0xFF6FB5, 0x1B1E2B};
+    private String dragging;
+    private int dragDX, dragDY;
+
+    private static MenuScreen catalog;
+
+    /** Добавляет дополнительные функции в конец своих вкладок. */
+    private static List<List<Toggle>> withExtras(List<List<Toggle>> base) {
+        List<List<Toggle>> result = new ArrayList<>();
+        for (int i = 0; i < base.size(); i++) {
+            List<Toggle> page = new ArrayList<>(base.get(i));
+            for (Extras.Feature f : Extras.ALL) {
+                if (f.tab() == i) {
+                    page.add(new Toggle(f.id(), f.name(), f.info(),
+                            () -> Extras.on(f.id()), () -> Extras.flip(f.id())));
+                }
+            }
+            result.add(page);
+        }
+        return result;
+    }
+
+    /** Названия включённых функций для блока «Список функций». */
+    public static List<String> enabledNames() {
+        if (catalog == null) catalog = new MenuScreen();
+        List<String> names = new ArrayList<>();
+        for (List<Toggle> page : catalog.pages) {
+            for (Toggle t : page) {
+                if (!t.id().equals("moduleList") && t.get().getAsBoolean()) names.add(t.name());
+            }
+        }
+        return names;
+    }
+
+    private static Toggle find(String id) {
+        if (catalog == null) catalog = new MenuScreen();
+        for (List<Toggle> page : catalog.pages) {
+            for (Toggle t : page) {
+                if (t.id().equals(id)) return t;
+            }
+        }
+        return null;
+    }
+
+    /** Переключает функцию по клавише и возвращает сообщение для игрока. */
+    static String toggleById(String id) {
+        Toggle t = find(id);
+        if (t == null) return null;
+        t.flip().run();
+        return t.name() + (t.get().getAsBoolean() ? ": включено" : ": выключено");
+    }
+
+    static String nameById(String id) {
+        Toggle t = find(id);
+        return t == null ? id : t.name();
+    }
+
+    public MenuScreen() {
+        super(Text.literal("AnonVisual"));
+    }
+
+    /** Раскладка меню под размер окна. */
+    private void layout() {
+        W = Math.min(760, width - 8);
+        H = Math.min(428, height - 6);
+        SB_X = 14;
+        SB_Y = 70;
+        SB_W = 118;
+        SB_H = H - SB_Y - 14;
+        CT_X = SB_X + SB_W + 8;
+        int rest = W - 2 * SB_X - SB_W - 16;
+        CT_W = rest / 2;
+        RP_W = rest - CT_W;
+        RP_X = CT_X + CT_W + 8;
+        RP_Y = SB_Y;
+        RP_H = SB_H;
+        CAT_Y = SB_Y;
+        CAT_H = 66;
+        FN_Y = CAT_Y + CAT_H + 8;
+        FN_H = SB_Y + SB_H - FN_Y;
+        TILE_W = (CT_W - 16 - 2 * TILE_GAP) / COLS;
+        ROWS_VIS = Math.max(1, (FN_H - 30) / (TILE_H + TILE_GAP));
+        TAB_W = (CT_W - 12) / 9;
+    }
+
+    @Override
+    protected void init() {
+        layout();
+    }
+
+    private int left() {
+        return (width - W) / 2;
+    }
+
+    private int top() {
+        return Math.max(2, (height - H) / 2);
+    }
+
+    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    /** Плавно ведёт значение к цели независимо от FPS. */
+    private float approach(float value, float target, float speed) {
+        return value + (target - value) * (1 - (float) Math.exp(-speed * dt));
+    }
+
+    private float anim(String key, float target, float speed) {
+        float value = approach(anims.getOrDefault(key, target), target, speed);
+        anims.put(key, value);
+        return value;
+    }
+
+    private static float easeOut(float t) {
+        t = Math.max(0, Math.min(1, t));
+        return 1 - (1 - t) * (1 - t) * (1 - t);
+    }
+
+    private void text(DrawContext context, String s, int x, int y, int rgb, float alpha) {
+        int a = Math.round(Math.max(0, Math.min(1, alpha)) * 255);
+        if (a < 8) return; // почти прозрачный текст Minecraft рисует непрозрачным
+        // базовые цвета меню подстраиваются под тему
+        int themed = rgb == 0xFFFFFF ? Theme.text() : rgb == 0xC4C8DA ? Theme.subText() : rgb;
+        context.drawText(textRenderer, s, x, y, a << 24 | themed, false);
+    }
+
+    private void centered(DrawContext context, String s, int x, int w, int y, int rgb, float alpha) {
+        text(context, s, x + (w - textRenderer.getWidth(s)) / 2, y, rgb, alpha);
+    }
+
+    private void drawSwitch(DrawContext context, int x, int y, float on, int accent, float alpha) {
+        Glass.fill(context, x, y, 26, 13, 6.5f, Theme.overlay(), 0.18f * alpha);
+        Glass.fill(context, x, y, 26, 13, 6.5f, accent, on * alpha);
+        // во время движения кружок слегка вытягивается
+        float stretch = 4 * on * (1 - on) * 4;
+        Glass.fill(context, x + 1.5f + on * (13 - stretch), y + 1.5f, 10 + stretch, 10, 5, 0xFFFFFF, alpha);
+    }
+
+    /** Контур куба, значок категорий. */
+    private void cubeIcon(DrawContext context, int x, int y, int s, int color, float alpha) {
+        int h = s / 2;
+        Glass.fill(context, x + 1, y + 2, s - 2, s - 2, 3, color, 0.9f * alpha);
+        Glass.fill(context, x + 3, y + 4, s - 6, s - 6, 2, body(), 0.95f * alpha);
+        Glass.fill(context, x + h - 1, y + h - 1, 3, 3, 1.5f, color, alpha);
+    }
+
+    /** Звезда: ромб поверх квадрата, повёрнутого на 45 градусов. */
+    private void starIcon(DrawContext context, int x, int y, int s, int color, float alpha) {
+        float c0 = s / 2f;
+        Glass.fill(context, x + c0 - 1.5f, y, 3, s, 1.5f, color, alpha);
+        Glass.fill(context, x, y + c0 - 1.5f, s, 3, 1.5f, color, alpha);
+        Glass.fill(context, x + 2.5f, y + 2.5f, s - 5, s - 5, 3, color, 0.85f * alpha);
+    }
+
+    private int body() {
+        return c.lightTheme ? 0xEDE6FF : 0x120A30;
+    }
+
+    /** Тёмная карточка с тонкой фиолетовой обводкой, как в макете. */
+    private void card(DrawContext context, float x, float y, float w, float h, float r, float a, float glow) {
+        Glass.fill(context, x, y, w, h, r, c.accentColor(), (0.32f + 0.5f * glow) * a);
+        Glass.fill(context, x + 1, y + 1, w - 2, h - 2, r - 1, body(), 0.84f * a);
+    }
+
+    private int pickerX() {
+        return (width - 320) / 2;
+    }
+
+    private int pickerY() {
+        return Math.max(2, (height - 232) / 2);
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        layout();
+        long now = System.nanoTime();
+        dt = Math.min(0.05f, (now - last) / 1_000_000_000f);
+        last = now;
+        // открытие идёт по времени, поэтому одинаково при любом FPS
+        float duration = new float[]{0.7f, 0.48f, 0.3f}[Settings.getInt("island.speed")];
+        if (closing) {
+            open = Math.max(0, open - dt / (duration * 0.75f));
+        } else {
+            open = Math.min(1, open + dt / duration);
+        }
+        pageTime += dt;
+        tabPos = approach(tabPos, tab, 18);
+        sectionPos = approach(sectionPos, section, 18);
+        settingsTime += dt;
+
+        int x = left();
+        int y = top();
+
+        if (slider != null && selected != null && selected.id().equals("hands")) {
+            renderHandPreview(context);
+            return;
+        }
+
+        Glass.capture(context);
+        context.getMatrices().push();
+        context.getMatrices().translate(0, 0, 400); // меню поверх предметов в HUD
+
+        // форма стекла: от капсулы вверху до панели меню
+        float kw = closing ? IslandAnim.closing(closeW, open, closeOpen) : IslandAnim.width(open);
+        float kh = closing ? IslandAnim.closing(closeH, open, closeOpen) : IslandAnim.height(open);
+        float kd = closing ? IslandAnim.closing(closeDrop, open, closeOpen) : IslandAnim.drop(open);
+        // без плашки меню мягко вырастает из небольшой панели в центре
+        int fromW = c.island ? Island.width(textRenderer) : W - 60;
+        int fromH = c.island ? Island.H : H - 50;
+        int fromY = c.island ? Island.Y : y + 25;
+        int panelW = Math.round(IslandAnim.lerp(fromW, W, kw));
+        int panelH = Math.round(IslandAnim.lerp(fromH, H, kh));
+        int panelX = (width - panelW) / 2;
+        int panelY = Math.round(IslandAnim.lerp(fromY, y, kd));
+        float radius = IslandAnim.lerp(c.island ? Island.H / 2f : 18, 22, IslandAnim.clamp(kh));
+        float tint = IslandAnim.lerp(0.1f, 0.06f, IslandAnim.clamp(kh));
+        int winColor = c.lightTheme ? 0xDCD2FF : 0x0A0420;
+        int glassColor = c.island
+                ? Theme.mix(Settings.color("island"), winColor, IslandAnim.clamp(kh))
+                : winColor;
+        // фон за меню: тёмно-фиолетовая вуаль на весь экран, как на макете
+        float veil = IslandAnim.clamp(kh) * IslandAnim.clamp(kh);
+        context.fillGradient(0, 0, width, height, argb(c.lightTheme ? 0xD9CCFF : 0x120632, 0.72f * veil),
+                argb(c.lightTheme ? 0xC4B3FF : 0x05020F, 0.84f * veil));
+        if (c.island || open > 0.5f) {
+            Glass.panel(context, panelX, panelY, panelW, panelH, radius, glassColor, tint, 0.04f + 0.24f * (1 - veil));
+        } else {
+            Glass.fill(context, panelX, panelY, panelW, panelH, radius, Theme.overlay(),
+                    0.1f * IslandAnim.smooth(open * 2));
+        }
+        if (c.island) {
+            Island.content(context, textRenderer, panelX + (panelW - fromW) / 2, panelY, fromW, IslandAnim.label(open));
+        }
+
+        float show = IslandAnim.content(open);
+        if (show <= 0.01f) {
+            context.getMatrices().pop();
+            // закрываем после отрисовки капсулы, иначе плашка мигнула бы на один кадр
+            if (closing && open <= 0) super.close();
+            return;
+        }
+        // содержимое не выходит за края растущего стекла и чуть выезжает сверху
+        context.enableScissor(panelX + 2, panelY + 2, panelX + panelW - 2, panelY + panelH - 2);
+        y -= Math.round((1 - show) * 10);
+
+        pickerAnim = approach(pickerAnim, picker != null ? 1 : 0, 16);
+        boolean live = picker == null && !closing;
+        renderHeader(context, x, y, mouseX, mouseY, show, live);
+        renderSidebar(context, x, y, mouseX, mouseY, show, live);
+        renderCategories(context, x, y, show);
+        renderFunctions(context, x, y, mouseX, mouseY, show, live);
+        renderSettings(context, x, y, mouseX, mouseY, show, live);
+        context.disableScissor();
+
+        if (pickerAnim > 0.01f) {
+            // палитра открывается поверх меню отдельным окном
+            float pa = pickerAnim * show;
+            context.fill(0, 0, width, height, argb(0, 0.35f * pa));
+            int px = pickerX() + Math.round((1 - pickerAnim) * 20);
+            int py = pickerY();
+            Glass.panel(context, px, py, 320, 232, 18, c.accentColor(), 0.1f * pa);
+            if (picker != null) renderPicker(context, px, py, pa);
+        }
+        context.getMatrices().pop();
+    }
+
+    /** Маленькая плашка вместо меню во время настройки рук. */
+    private void renderHandPreview(DrawContext context) {
+        Glass.capture(context);
+        int x = (width - 220) / 2;
+        Glass.panel(context, x, 8, 220, 30, 12, c.accentColor(), 0.08f);
+        centered(context, slider.name() + ": " + slider.format(Settings.get(slider.key())),
+                x, 220, 19, 0xFFFFFF, 1f);
+    }
+
+    private void bigText(DrawContext context, String s, int x, int y, float scale, int rgb, float alpha) {
+        context.getMatrices().push();
+        context.getMatrices().translate(x, y, 0);
+        context.getMatrices().scale(scale, scale, 1f);
+        text(context, s, 0, 0, rgb, alpha);
+        context.getMatrices().pop();
+    }
+
+    private void renderHeader(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
+        int accent = c.accentColor();
+        // знак: большая звезда со свечением
+        Glass.fill(context, x + 8, y + 5, 52, 52, 26, accent, 0.25f * alpha);
+        starIcon(context, x + 14, y + 11, 40, accent, alpha);
+        Glass.fill(context, x + 28, y + 25, 12, 12, 6, 0xFFFFFF, 0.85f * alpha);
+        bigText(context, "AnonVisual", x + 70, y + 12, 2.2f, 0xFFFFFF, alpha);
+        text(context, "Modern Minecraft Visuals", x + 71, y + 36, 0xC4C8DA, alpha);
+
+        // две квадратные кнопки: «–» переключает тёмную и светлую тему, «x» закрывает меню
+        boolean overTheme = live && inside(mx, my, left() + W - 76, top() + 12, 30, 30);
+        float themeHover = anim("theme.btn", overTheme ? 1 : 0, 18);
+        card(context, x + W - 76, y + 12, 30, 30, 9, alpha, themeHover);
+        Glass.fill(context, x + W - 66, y + 26, 10, 2, 1, 0xFFFFFF, alpha);
+        boolean overClose = live && inside(mx, my, left() + W - 40, top() + 12, 30, 30);
+        float hover = anim("close", overClose ? 1 : 0, 18);
+        card(context, x + W - 40, y + 12, 30, 30, 9, alpha, hover);
+        if (hover > 0.01f) Glass.fill(context, x + W - 39, y + 13, 28, 28, 8, 0xFF5C6C, 0.5f * hover * alpha);
+        centered(context, "x", x + W - 40, 30, y + 23, 0xFFFFFF, alpha);
+    }
+
+    private void renderSidebar(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
+        int accent = c.accentColor();
+        int sx = x + SB_X;
+        int sy = y + SB_Y;
+        card(context, sx, sy, SB_W, SB_H, 14, alpha, 0f);
+        Glass.fill(context, sx + 4, sy + 4 + sectionPos * 34, SB_W - 8, 34, 11, 0xFFFFFF, 0.55f * alpha);
+        Glass.fill(context, sx + 5, sy + 5 + sectionPos * 34, SB_W - 10, 32, 10, accent, 0.9f * alpha);
+        for (int i = 0; i < 2; i++) {
+            int by = sy + 6 + i * 34;
+            boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 34, SB_W - 12, 30);
+            float hover = anim("side." + i, over ? 1 : 0, 18);
+            if (hover > 0.01f) Glass.fill(context, sx + 6, by, SB_W - 12, 30, 10, Theme.overlay(), 0.1f * hover * alpha);
+            int ix = sx + 14;
+            if (i == 0) {
+                Glass.fill(context, ix, by + 7, 16, 16, 8, 0xFFFFFF, 0.9f * alpha);
+                Glass.fill(context, ix + 4, by + 11, 8, 8, 4, 0x1B1E2B, 0.9f * alpha);
+            } else {
+                Glass.fill(context, ix, by + 10, 11, 11, 3, 0xFFFFFF, 0.9f * alpha);
+                Glass.fill(context, ix + 5, by + 6, 11, 11, 3, 0xFFFFFF, 0.55f * alpha);
+            }
+            text(context, SECTIONS[i], sx + 38, by + 11, 0xFFFFFF, alpha);
+        }
+
+        text(context, "Цвет оформления", sx + 10, sy + 80, 0xC4C8DA, alpha);
+        float ring = anim("accent", c.accent, 18);
+        int ringRow = (int) ring / 5;
+        float fx = sx + 8 + (ring - ringRow * 5) * 18;
+        Glass.fill(context, fx, sy + 91 + ringRow * 18, 18, 18, 9, Theme.overlay(), 0.9f * alpha);
+        for (int i = 0; i <= Config.ACCENTS.length; i++) {
+            int dx = sx + 10 + (i % 5) * 18;
+            int dy = sy + 93 + (i / 5) * 18;
+            if (i < Config.ACCENTS.length) {
+                Glass.fill(context, dx, dy, 14, 14, 7, Config.ACCENTS[i], alpha);
+            } else {
+                Glass.fill(context, dx, dy, 14, 14, 7, c.customAccent, alpha);
+                centered(context, "+", dx, 14, dy + 3, 0xFFFFFF, alpha);
+            }
+        }
+
+        // карточка игрока
+        String name = client != null && client.getSession() != null ? client.getSession().getUsername() : "Игрок";
+        int py = sy + SB_H - 66;
+        Glass.fill(context, sx + 6, py, SB_W - 12, 30, 10, Theme.overlay(), 0.1f * alpha);
+        Glass.fill(context, sx + 11, py + 5, 20, 20, 10, accent, 0.8f * alpha);
+        centered(context, name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(), sx + 11, 20, py + 11, 0xFFFFFF, alpha);
+        text(context, textRenderer.trimToWidth(name, SB_W - 50), sx + 36, py + 6, 0xFFFFFF, alpha);
+        boolean inGame = client != null && client.world != null;
+        Glass.fill(context, sx + 36, py + 19, 5, 5, 2.5f, inGame ? 0x4CE08A : 0x9AA0B8, alpha);
+        text(context, inGame ? "В игре" : "В меню", sx + 45, py + 17, 0xC4C8DA, alpha);
+
+        boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + SB_H - 30, SB_W - 12, 22);
+        float hover = anim("editor", over ? 1 : 0, 18);
+        Glass.fill(context, sx + 6, sy + SB_H - 30, SB_W - 12, 22, 10, accent, (0.4f + 0.3f * hover) * alpha);
+        centered(context, "Редактор HUD", sx + 6, SB_W - 12, sy + SB_H - 23, 0xFFFFFF, alpha);
+    }
+
+    private void renderCategories(DrawContext context, int x, int y, float alpha) {
+        int accent = c.accentColor();
+        int px = x + CT_X;
+        int py = y + CAT_Y;
+        card(context, px, py, CT_W, CAT_H, 14, alpha, 0f);
+        cubeIcon(context, px + 12, py + 7, 12, accent, alpha);
+        text(context, "Категории", px + 30, py + 9, 0xFFFFFF, alpha);
+        if (section == 1) {
+            Glass.fill(context, px + 6, py + 24, CT_W - 12, 20, 10, accent, 0.75f * alpha);
+            centered(context, "Models: 3D-модели", px, CT_W, py + 30, 0xFFFFFF, alpha);
+            return;
+        }
+        float travel = Math.min(1, Math.abs(tab - tabPos));
+        float stretch = travel * 12;
+        float hx = px + 6 + tabPos * TAB_W - (slideDir > 0 ? stretch : 0);
+        Glass.fill(context, hx, py + 24, TAB_W + stretch, 20, 10, accent, 0.9f * alpha);
+        for (int i = 0; i < TABS.length; i++) {
+            centered(context, TABS[i], px + 6 + i * TAB_W, TAB_W, py + 30, 0xFFFFFF, alpha);
+        }
+    }
+
+    /** Номер функции под курсором или -1. */
+    private int tileAt(double mx, double my) {
+        int gx = left() + CT_X + 8;
+        int gy = top() + FN_Y + 26;
+        if (!inside(mx, my, gx, gy, CT_W - 16, FN_H - 29)) return -1;
+        double rel = my - gy + listPos * (TILE_H + TILE_GAP);
+        int row = (int) Math.floor(rel / (TILE_H + TILE_GAP));
+        if (rel - row * (TILE_H + TILE_GAP) >= TILE_H) return -1;
+        double rx = mx - gx;
+        int col = (int) (rx / (TILE_W + TILE_GAP));
+        if (col >= COLS || rx - col * (TILE_W + TILE_GAP) >= TILE_W) return -1;
+        int i = row * COLS + col;
+        return i >= 0 && i < page().size() ? i : -1;
+    }
+
+    private void renderFunctions(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
+        int accent = c.accentColor();
+        int px = x + CT_X;
+        int py = y + FN_Y;
+        card(context, px, py, CT_W, FN_H, 14, alpha, 0f);
+        starIcon(context, px + 11, py + 7, 13, accent, alpha);
+        text(context, "Функции визуала", px + 30, py + 9, 0xFFFFFF, alpha);
+
+        List<Toggle> list = page();
+        int hovered = live ? tileAt(mx, my) : -1;
+        String hint = hovered >= 0 ? list.get(hovered).info() : "ЛКМ: вкл/выкл   ПКМ: настройки";
+        hint = textRenderer.trimToWidth(hint, CT_W - 150);
+        text(context, hint, px + CT_W - 10 - textRenderer.getWidth(hint), py + 9, 0xC4C8DA, alpha);
+
+        listPos = approach(listPos, listScroll[idx()], 18);
+        int first = Math.max(0, (int) Math.floor(listPos));
+        context.enableScissor(px, py + 24, px + CT_W, py + FN_H - 3);
+        for (int i = 0; i < list.size(); i++) {
+            int row = i / COLS;
+            int col = i % COLS;
+            if (row < first - 1 || row > first + ROWS_VIS) continue;
+            Toggle t = list.get(i);
+            float p = easeOut((pageTime - Math.max(0, row - first) * 0.05f - col * 0.025f) / 0.24f);
+            float a = alpha * p;
+            if (a < 0.02f) continue;
+            int tx = px + 8 + col * (TILE_W + TILE_GAP) + Math.round((1 - p) * 24 * slideDir);
+            int ty = py + 26 + Math.round((row - listPos) * (TILE_H + TILE_GAP));
+            float hover = anim("hover." + t.id(), i == hovered ? 1 : 0, 18);
+            float on = anim("on." + t.id(), t.get().getAsBoolean() ? 1 : 0, 16);
+            boolean chosen = selected != null && selected.id().equals(t.id());
+
+            card(context, tx, ty, TILE_W, TILE_H, 12, a, Math.max(on, hover * 0.5f));
+            if (on > 0.01f) Glass.fill(context, tx + 1, ty + 1, TILE_W - 2, TILE_H - 2, 11, accent, 0.18f * on * a);
+            if (chosen) {
+                Glass.fill(context, tx, ty + TILE_H - 3, TILE_W, 3, 1.5f, accent, a);
+            }
+            // значок: кружок с первой буквой; у включённой функции он залит цветом
+            String letter = t.name().isEmpty() ? "?" : t.name().substring(0, 1).toUpperCase();
+            int lw = Math.round(textRenderer.getWidth(letter) * 2f);
+            bigText(context, letter, tx + (TILE_W - lw) / 2, ty + 11 - Math.round(hover * 1.5f), 2f,
+                    on > 0.5f ? accent : 0xC4C8DA, a);
+            String name = textRenderer.trimToWidth(t.name(), TILE_W - 8);
+            centered(context, name, tx, TILE_W, ty + TILE_H - 17, 0xFFFFFF, a);
+            if (Binds.has(t.id())) {
+                Glass.fill(context, tx + TILE_W - 12, ty + 5, 6, 6, 3, 0xFFD93D, 0.9f * a);
+            }
+        }
+        context.disableScissor();
+
+        int rows = (list.size() + COLS - 1) / COLS;
+        if (rows > ROWS_VIS) {
+            float track = FN_H - 34;
+            float thumb = track * ROWS_VIS / rows;
+            float offset = (track - thumb) * listPos / (rows - ROWS_VIS);
+            Glass.fill(context, px + CT_W - 5, py + 26, 3, track, 1.5f, Theme.overlay(), 0.12f * alpha);
+            Glass.fill(context, px + CT_W - 5, py + 26 + offset, 3, thumb, 1.5f, accent, alpha);
+        }
+    }
+
+    private int settingTop(int y) {
+        return y + RP_Y + 62;
+    }
+
+    private void renderSettings(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
+        int accent = c.accentColor();
+        int rx = x + RP_X;
+        int ry = y + RP_Y;
+        card(context, rx, ry, RP_W, RP_H, 14, alpha, selected != null ? 0.3f : 0f);
+        if (selected == null) {
+            centered(context, "Кастомизация", rx, RP_W, ry + RP_H / 2 - 12, 0xFFFFFF, alpha);
+            centered(context, "ПКМ по функции", rx, RP_W, ry + RP_H / 2 + 2, 0xC4C8DA, alpha);
+            return;
+        }
+        float a0 = alpha * easeOut(settingsTime / 0.22f);
+        text(context, textRenderer.trimToWidth(selected.name(), RP_W - 60), rx + 12, ry + 10, 0xFFFFFF, a0);
+        text(context, textRenderer.trimToWidth(selected.info(), RP_W - 20), rx + 12, ry + 22, 0xC4C8DA, a0);
+        float on = anim("on." + selected.id(), selected.get().getAsBoolean() ? 1 : 0, 16);
+        drawSwitch(context, rx + RP_W - 38, ry + 9, on, accent, a0);
+
+        boolean overKey = live && inside(mx, my, left() + RP_X + 8, top() + RP_Y + 36, RP_W - 16, 16);
+        float keyHover = anim("bindButton", overKey ? 1 : 0, 18);
+        float glow = waitingKey ? 0.55f + 0.3f * (float) Math.sin(System.currentTimeMillis() % 1000 / 1000.0 * Math.PI * 2)
+                : 0.14f + 0.12f * keyHover;
+        Glass.fill(context, rx + 8, ry + 36, RP_W - 16, 16, 8, waitingKey ? accent : Theme.overlay(), glow * a0);
+        String keyText = waitingKey ? "Нажми клавишу..." : Binds.has(selected.id())
+                ? "Клавиша: " + Binds.label(selected.id()) : "Назначить клавишу";
+        centered(context, textRenderer.trimToWidth(keyText, RP_W - 24), rx + 8, RP_W - 16, ry + 40, 0xFFFFFF, a0);
+        Glass.fill(context, rx + 10, ry + 57, RP_W - 20, 1, 0.5f, Theme.overlay(), 0.18f * a0);
+
+        List<Settings.Setting> list = Settings.of(selected.id());
+        if (list.size() > VISIBLE) {
+            float track = VISIBLE * SET_ROW - 3;
+            float thumb = track * VISIBLE / list.size();
+            scrollPos = approach(scrollPos, scroll, 18);
+            float top = ry + 62 + (track - thumb) * scrollPos / (list.size() - VISIBLE);
+            Glass.fill(context, rx + RP_W - 5, ry + 62, 3, track, 1.5f, Theme.overlay(), 0.12f * a0);
+            Glass.fill(context, rx + RP_W - 5, top, 3, thumb, 1.5f, accent, a0);
+        }
+
+        int end = Math.min(list.size(), scroll + VISIBLE);
+        for (int i = scroll; i < end; i++) {
+            Settings.Setting s = list.get(i);
+            int sx = rx + 6;
+            int sy = ry + 62 + (i - scroll) * SET_ROW;
+            int sw = RP_W - 14;
+            float value = Settings.get(s.key());
+            Glass.fill(context, sx, sy, sw, SET_ROW - 3, 9, Theme.overlay(), 0.07f * a0);
+            String label = textRenderer.trimToWidth(s.name(), sw - 50);
+
+            if (isAction(s.key())) {
+                text(context, label, sx + 8, sy + 11, 0xFFFFFF, a0);
+                String go = s.key().equals("keysFix.reset") ? "Сбросить >" : "Открыть >";
+                text(context, go, sx + sw - 8 - textRenderer.getWidth(go), sy + 11, accent, a0);
+            } else if (s.type() == Settings.Type.SWITCH) {
+                text(context, label, sx + 8, sy + 11, 0xFFFFFF, a0);
+                float k = anim("set." + s.key(), value, 16);
+                drawSwitch(context, sx + sw - 34, sy + 9, k, accent, a0);
+            } else if (s.type() == Settings.Type.COLOR || s.type() == Settings.Type.PALETTE) {
+                boolean own = s.type() == Settings.Type.COLOR;
+                int shown = own ? Settings.color(selected.id()) : paletteColor(selected.id());
+                text(context, label, sx + 8, sy + 4, 0xFFFFFF, a0);
+                Glass.fill(context, sx + 8, sy + 14, sw - 16, 14, 7, Theme.overlay(), 0.14f * a0);
+                Glass.fill(context, sx + 12, sy + 16, 10, 10, 5, shown, a0);
+                centered(context, own ? s.format(value) : "Палитра", sx + 24, sw - 40, sy + 17, 0xFFFFFF, a0);
+            } else if (s.type() == Settings.Type.CHOICE) {
+                text(context, label, sx + 8, sy + 4, 0xFFFFFF, a0);
+                Glass.fill(context, sx + 8, sy + 14, sw - 16, 14, 7, accent, 0.45f * a0);
+                centered(context, textRenderer.trimToWidth(s.format(value), sw - 24), sx + 8, sw - 16, sy + 17, 0xFFFFFF, a0);
+            } else {
+                text(context, textRenderer.trimToWidth(s.name(), sw - 60), sx + 8, sy + 4, 0xFFFFFF, a0);
+                String shown = s.format(value);
+                text(context, shown, sx + sw - 8 - textRenderer.getWidth(shown), sy + 4, 0xC4C8DA, a0);
+                float k = anim("set." + s.key(), (value - s.min()) / (s.max() - s.min()), 25);
+                int tw = sw - 16;
+                Glass.fill(context, sx + 8, sy + 19, tw, 4, 2, Theme.overlay(), 0.2f * a0);
+                Glass.fill(context, sx + 8, sy + 19, Math.max(4, tw * k), 4, 2, accent, a0);
+                Glass.fill(context, sx + 8 + tw * k - 4, sy + 17, 8, 8, 4, 0xFFFFFF, a0);
+            }
+        }
+
+        boolean over = live && inside(mx, my, left() + RP_X + 8, top() + RP_Y + RP_H - 22, RP_W - 16, 16);
+        float hover = anim("resetFeature", over ? 1 : 0, 18);
+        Glass.fill(context, rx + 8, ry + RP_H - 22, RP_W - 16, 16, 8, Theme.overlay(), (0.11f + 0.11f * hover) * a0);
+        centered(context, "Сбросить настройки", rx + 8, RP_W - 16, ry + RP_H - 18, 0xFFFFFF, a0);
+    }
+
+    private static boolean isAction(String key) {
+        return key.equals("customSword.editor") || key.equals("customInventory.folder") || key.equals("keysFix.reset");
+    }
+
+    private static int paletteColor(String feature) {
+        return feature.equals("sky") ? Sky.customSky() : Sky.customClouds();
+    }
+
+    private static int argb(int rgb, float alpha) {
+        return Math.round(Math.max(0, Math.min(1, alpha)) * 255) << 24 | rgb;
+    }
+
+    private void renderPicker(DrawContext context, int x, int y, float alpha) {
+        Glass.fill(context, x + 12, y + 9, 18, 18, 9, Theme.overlay(), 0.14f * alpha);
+        centered(context, "<", x + 12, 18, y + 14, 0xFFFFFF, alpha);
+        text(context, picker.title, x + 38, y + 14, 0xFFFFFF, alpha);
+
+        // квадрат: вправо растёт насыщенность, вниз падает яркость
+        for (int i = 0; i < SV_W; i++) {
+            int top = ColorPicker.rgb(picker.hue, i / (SV_W - 1f), 1f);
+            context.fillGradient(x + SV_X + i, y + SV_Y, x + SV_X + i + 1, y + SV_Y + SV_H,
+                    argb(top, alpha), argb(0, alpha));
+        }
+        // полоса оттенков
+        for (int i = 0; i < HUE_W; i++) {
+            context.fill(x + SV_X + i, y + HUE_Y, x + SV_X + i + 1, y + HUE_Y + HUE_H,
+                    argb(ColorPicker.rgb(i / (float) HUE_W, 0.9f, 1f), alpha));
+        }
+
+        // указатели
+        float cx = x + SV_X + picker.saturation * (SV_W - 1);
+        float cy = y + SV_Y + (1 - picker.value) * (SV_H - 1);
+        Glass.fill(context, cx - 6, cy - 6, 12, 12, 6, 0x000000, 0.5f * alpha);
+        Glass.fill(context, cx - 5, cy - 5, 10, 10, 5, 0xFFFFFF, alpha);
+        Glass.fill(context, cx - 3.5f, cy - 3.5f, 7, 7, 3.5f, picker.rgb(), alpha);
+        float hx = x + SV_X + picker.hue * (HUE_W - 1);
+        Glass.fill(context, hx - 4, y + HUE_Y - 3, 8, HUE_H + 6, 4, 0x000000, 0.5f * alpha);
+        Glass.fill(context, hx - 3, y + HUE_Y - 2, 6, HUE_H + 4, 3, 0xFFFFFF, alpha);
+
+        // образец и код цвета; в режимах «Общий» и «Радуга» показывается действующий цвет
+        int current = picker.feature != null ? Settings.color(picker.feature) : picker.rgb();
+        Glass.fill(context, x + 248, y + SV_Y, 56, 56, 12, current, alpha);
+        centered(context, String.format("#%06X", current), x + 248, 56, y + SV_Y + 64, 0xFFFFFF, alpha);
+
+        for (int i = 0; i < QUICK.length; i++) {
+            Glass.fill(context, x + 15 + i * 24, y + 175, 20, 20, 10, Theme.overlay(), 0.35f * alpha);
+            Glass.fill(context, x + 17 + i * 24, y + 177, 16, 16, 8, QUICK[i], alpha);
+        }
+
+        if (picker.feature != null) {
+            int mode = Settings.getInt(picker.feature + ".color");
+            String[] names = {"Общий цвет", "Радуга"};
+            for (int i = 0; i < 2; i++) {
+                boolean active = mode == (i == 0 ? 0 : Settings.RAINBOW);
+                int bx = x + 12 + i * 150;
+                Glass.fill(context, bx, y + 206, 146, 18, 9, active ? c.accentColor() : Theme.overlay(),
+                        (active ? 0.75f : 0.11f) * alpha);
+                centered(context, names[i], bx, 146, y + 211, 0xFFFFFF, alpha);
+            }
+        } else {
+            centered(context, "Выбери оттенок или готовый цвет", x, 320, y + 211, 0xC4C8DA, alpha);
+        }
+    }
+
+    private void openAccentPicker() {
+        picker = new ColorPicker("Общий цвет", null, c.accentColor(), rgb -> {
+            c.customAccent = rgb;
+            c.accent = Config.ACCENTS.length;
+        });
+        pickerAnim = 0;
+    }
+
+    private void openFeaturePicker(Settings.Setting setting) {
+        String id = selected.id();
+        if (setting.type() == Settings.Type.COLOR) {
+            picker = new ColorPicker(selected.name() + ": цвет", id, Settings.color(id), rgb -> {
+                c.customColors.put(id, rgb);
+                Settings.set(id + ".color", Settings.CUSTOM);
+            });
+        } else {
+            // небо и облака: выбор в палитре включает тему «Свой»
+            picker = new ColorPicker(setting.name(), null, paletteColor(id), rgb -> {
+                c.customColors.put(id, rgb);
+                List<Settings.Setting> own = Settings.of(id);
+                Settings.set(id + ".preset", own.get(0).max());
+            });
+        }
+        pickerAnim = 0;
+    }
+
+    private void closePicker() {
+        picker = null;
+        pickerDrag = 0;
+        pageTime = 0;
+    }
+
+    private void dragPicker(double mx, double my) {
+        float u = (float) (mx - pickerX() - SV_X);
+        if (pickerDrag == 1) {
+            picker.saturation = Math.max(0, Math.min(1, u / (SV_W - 1)));
+            picker.value = 1 - Math.max(0, Math.min(1, (float) (my - pickerY() - SV_Y) / (SV_H - 1)));
+        } else {
+            picker.hue = Math.max(0, Math.min(1, u / (HUE_W - 1))) * 0.999f;
+        }
+        picker.apply();
+    }
+
+    private void clickPicker(double mx, double my, int button, int x, int y) {
+        if (button == 1 || (button == 0 && inside(mx, my, x + 12, y + 9, 18, 18))) {
+            closePicker();
+            return;
+        }
+        if (button != 0) return;
+        if (inside(mx, my, x + SV_X, y + SV_Y, SV_W, SV_H)) {
+            pickerDrag = 1;
+            dragPicker(mx, my);
+        } else if (inside(mx, my, x + SV_X, y + HUE_Y - 3, HUE_W, HUE_H + 6)) {
+            pickerDrag = 2;
+            dragPicker(mx, my);
+        } else {
+            for (int i = 0; i < QUICK.length; i++) {
+                if (inside(mx, my, x + 15 + i * 24, y + 175, 20, 20)) picker.choose(QUICK[i]);
+            }
+            if (picker.feature != null) {
+                for (int i = 0; i < 2; i++) {
+                    if (inside(mx, my, x + 12 + i * 150, y + 206, 146, 18)) {
+                        Settings.set(picker.feature + ".color", i == 0 ? 0 : Settings.RAINBOW);
+                    }
+                }
+            }
+        }
+    }
+
+    private int idx() {
+        return section == 1 ? 9 : tab;
+    }
+
+    private List<Toggle> page() {
+        return section == 1 ? models : shownPages.get(tab);
+    }
+
+    private List<Toggle> buildModels() {
+        List<Toggle> list = new ArrayList<>();
+        for (String id : MODEL_IDS) {
+            for (List<Toggle> page : pages) {
+                for (Toggle t : page) {
+                    if (t.id().equals(id)) list.add(t);
+                }
+            }
+        }
+        return list;
+    }
+
+    private List<List<Toggle>> withoutModels() {
+        List<String> ids = java.util.Arrays.asList(MODEL_IDS);
+        List<List<Toggle>> result = new ArrayList<>();
+        for (List<Toggle> page : pages) {
+            List<Toggle> kept = new ArrayList<>();
+            for (Toggle t : page) {
+                if (!ids.contains(t.id())) kept.add(t);
+            }
+            result.add(kept);
+        }
+        return result;
+    }
+
+    private void selectTab(int next) {
+        if (next == tab) return;
+        slideDir = next > tab ? 1 : -1;
+        tab = next;
+        pageTime = 0;
+        listPos = listScroll[idx()];
+    }
+
+    private void setSection(int next) {
+        if (next == section) return;
+        section = next;
+        slideDir = next > 0 ? 1 : -1;
+        pageTime = 0;
+        listPos = listScroll[idx()];
+    }
+
+    private void back() {
+        waitingKey = false;
+        slider = null;
+    }
+
+    private void moveSlider(double mx) {
+        float k = (float) Math.max(0, Math.min(1, (mx - sliderX) / sliderW));
+        float raw = slider.min() + k * (slider.max() - slider.min());
+        float value = slider.min() + Math.round((raw - slider.min()) / slider.step()) * slider.step();
+        Settings.set(slider.key(), Math.min(slider.max(), value));
+    }
+
+    private void select(Toggle t) {
+        selected = t;
+        scroll = 0;
+        scrollPos = 0;
+        settingsTime = 0;
+        waitingKey = false;
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (closing || open < 0.85f) return true; // пока меню движется, нажатия не принимаются
+        if (waitingKey) {
+            // левая и правая кнопки отменяют: без них нельзя было бы играть и пользоваться меню
+            if (button >= 2) Binds.set(selected.id(), InputUtil.Type.MOUSE.createFromCode(button));
+            waitingKey = false;
+            return true;
+        }
+        if (picker != null) {
+            int px = pickerX();
+            int py = pickerY();
+            if (inside(mx, my, px, py, 320, 232)) clickPicker(mx, my, button, px, py);
+            else closePicker();
+            return true;
+        }
+        int x = left();
+        int y = top();
+        if (inside(mx, my, x, y, W, H)) {
+            if (button == 0) clickChrome(mx, my, x, y);
+            clickFunctions(mx, my, button);
+            clickSettings(mx, my, button, x, y);
+            return true;
+        }
+        if (button != 0) return false;
+        for (Hud.Box box : Hud.BOXES) {
+            if (box.contains(mx, my)) {
+                dragging = box.id();
+                dragDX = (int) mx - box.x();
+                dragDY = (int) my - box.y();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Шапка, боковая панель и вкладки категорий. */
+    private void clickChrome(double mx, double my, int x, int y) {
+        if (inside(mx, my, x + W - 40, y + 12, 30, 30)) {
+            close();
+            return;
+        }
+        if (inside(mx, my, x + W - 76, y + 12, 30, 30)) {
+            c.lightTheme = !c.lightTheme;
+            return;
+        }
+        for (int i = 0; i < 2; i++) {
+            if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 34, SB_W - 12, 30)) setSection(i);
+        }
+        for (int i = 0; i <= Config.ACCENTS.length; i++) {
+            if (inside(mx, my, x + SB_X + 8 + (i % 5) * 18, y + SB_Y + 91 + (i / 5) * 18, 18, 18)) {
+                if (i < Config.ACCENTS.length) c.accent = i;
+                else openAccentPicker();
+            }
+        }
+        if (inside(mx, my, x + SB_X + 6, y + SB_Y + SB_H - 30, SB_W - 12, 22)) client.setScreen(new HudEditorScreen());
+        if (section == 0) {
+            for (int i = 0; i < TABS.length; i++) {
+                if (inside(mx, my, x + CT_X + 6 + i * TAB_W, y + CAT_Y + 24, TAB_W, 20)) selectTab(i);
+            }
+        }
+    }
+
+    private void clickFunctions(double mx, double my, int button) {
+        int i = tileAt(mx, my);
+        if (i < 0) return;
+        Toggle t = page().get(i);
+        if (button == 0) {
+            t.flip().run();
+        } else if (button == 1) {
+            select(t); // ПКМ открывает настройки справа
+        }
+    }
+
+    private void clickSettings(double mx, double my, int button, int x, int y) {
+        if (selected == null) return;
+        int rx = x + RP_X;
+        int ry = y + RP_Y;
+        if (!inside(mx, my, rx, ry, RP_W, RP_H)) return;
+        if (inside(mx, my, rx + 8, ry + 36, RP_W - 16, 16)) {
+            if (button == 0) waitingKey = true;
+            if (button == 1) Binds.remove(selected.id());
+            return;
+        }
+        if (button == 0 && inside(mx, my, rx + RP_W - 38, ry + 9, 26, 13)) {
+            selected.flip().run();
+            return;
+        }
+        if (button == 0 && inside(mx, my, rx + 8, ry + RP_H - 22, RP_W - 16, 16)) {
+            Settings.reset(selected.id());
+            return;
+        }
+        List<Settings.Setting> list = Settings.of(selected.id());
+        int end = Math.min(list.size(), scroll + VISIBLE);
+        for (int i = scroll; i < end; i++) {
+            Settings.Setting s = list.get(i);
+            if (!inside(mx, my, rx + 6, ry + 62 + (i - scroll) * SET_ROW, RP_W - 14, SET_ROW - 3)) continue;
+            if (button == 0 && (s.type() == Settings.Type.COLOR || s.type() == Settings.Type.PALETTE)) {
+                openFeaturePicker(s);
+            } else if (s.type() == Settings.Type.CHOICE && (button == 0 || button == 1)) {
+                // ЛКМ: следующий вариант, ПКМ: предыдущий
+                int step = button == 0 ? 1 : -1;
+                Settings.set(s.key(), Math.floorMod(Settings.getInt(s.key()) + step, s.options().length));
+                // выбранный звук сразу проигрывается, чтобы его можно было послушать
+                if (s.key().equals("sounds.hit") || s.key().equals("sounds.crit")) {
+                    Sounds.play(Settings.getInt(s.key()));
+                }
+            } else if (button != 0) {
+                return;
+            } else if (s.key().equals("keysFix.reset")) {
+                KeysFix.reset(client);
+            } else if (s.key().equals("customInventory.folder")) {
+                CustomInventory.openFolder();
+            } else if (s.key().equals("customSword.editor")) {
+                // это кнопка, а не переключатель: открывает редактор меча и сразу выбирает «Нарисованный»
+                Settings.set("customSword.model", java.util.Arrays.asList(ModelList.SWORD_IDS).indexOf(ModelList.PAINT_ID));
+                client.setScreen(new SwordEditorScreen(this));
+            } else if (s.type() == Settings.Type.SWITCH) {
+                Settings.set(s.key(), Settings.on(s.key()) ? 0 : 1);
+            } else {
+                slider = s;
+                sliderX = rx + 14;
+                sliderW = RP_W - 30;
+                moveSlider(mx);
+            }
+            return;
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        if (closing || waitingKey || picker != null || slider != null || vertical == 0) return false;
+        int dir = (int) Math.signum(vertical);
+        if (selected != null && inside(mx, my, left() + RP_X, top() + RP_Y, RP_W, RP_H)) {
+            int max = Math.max(0, Settings.of(selected.id()).size() - VISIBLE);
+            scroll = Math.max(0, Math.min(max, scroll - dir));
+            return true;
+        }
+        if (inside(mx, my, left(), top(), W, H)) {
+            int rows = (page().size() + COLS - 1) / COLS;
+            int last = Math.max(0, rows - ROWS_VIS);
+            listScroll[idx()] = Math.max(0, Math.min(last, listScroll[idx()] - dir));
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (picker != null && pickerDrag != 0) {
+            dragPicker(mx, my);
+            return true;
+        }
+        if (slider != null) {
+            moveSlider(mx);
+            return true;
+        }
+        if (dragging == null) return false;
+        int nx = Math.max(0, Math.min(width - 20, (int) mx - dragDX));
+        int ny = Math.max(0, Math.min(height - 18, (int) my - dragDY));
+        c.positions.put(dragging, new int[]{nx, ny});
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        slider = null;
+        pickerDrag = 0;
+        dragging = null;
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (closing) {
+            // повторный Esc закрывает сразу, не дожидаясь анимации
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) super.close();
+            return true;
+        }
+        if (waitingKey) {
+            if (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                Binds.remove(selected.id());
+            } else if (keyCode != GLFW.GLFW_KEY_ESCAPE && keyCode != GLFW.GLFW_KEY_RIGHT_SHIFT
+                    && keyCode != GLFW.GLFW_KEY_F3 && keyCode >= 0) {
+                // правый Shift открывает меню, F3 нужна игре
+                Binds.set(selected.id(), InputUtil.fromKeyCode(keyCode, scanCode));
+            }
+            waitingKey = false;
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE && picker != null) {
+            closePicker();
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+            close(); // та же клавиша закрывает меню
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** Картинку для инвентаря можно просто перетащить в окно меню. */
+    @Override
+    public void onFilesDropped(List<java.nio.file.Path> paths) {
+        if (paths.isEmpty() || client == null) return;
+        String message = CustomInventory.accept(paths.get(0));
+        if (client.inGameHud != null) client.inGameHud.setOverlayMessage(Text.literal(message), false);
+    }
+
+    /** Меню плавно собирается обратно в плашку и только потом закрывается. */
+    @Override
+    public void close() {
+        if (closing) return;
+        closing = true;
+        waitingKey = false;
+        closeOpen = open;
+        closeW = IslandAnim.width(open);
+        closeH = IslandAnim.height(open);
+        closeDrop = IslandAnim.drop(open);
+        slider = null;
+        dragging = null;
+        pickerDrag = 0;
+    }
+
+    @Override
+    public void removed() {
+        c.save();
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}
