@@ -15,22 +15,24 @@ import java.util.function.BooleanSupplier;
 public class MenuScreen extends Screen {
     private record Toggle(String id, String name, String info, BooleanSupplier get, Runnable flip) {}
 
-    private static final int W = 660;
-    private static final int H = 340;
+    // размеры считаются под экран в layout(): макет вытянут по пропорциям 16:9
+    private static int W = 760;
+    private static int H = 428;
     // левая панель, центр (категории и функции) и правая панель настроек
-    private static final int SB_X = 8, SB_Y = 46, SB_W = 108, SB_H = H - 54;
-    private static final int CT_X = 122, CT_W = 330;
-    private static final int CAT_Y = 46, CAT_H = 50;
-    private static final int FN_Y = 102, FN_H = H - 8 - 102;
-    private static final int RP_X = 458, RP_Y = 46, RP_W = 194, RP_H = H - 54;
-    private static final int COLS = 3, TILE_W = 100, TILE_H = 50, TILE_GAP = 6, ROWS_VIS = 3;
+    private static int SB_X = 14, SB_Y = 70, SB_W = 118, SB_H = H - 70 - 14;
+    private static int CT_X = 140, CT_W = 299;
+    private static int CAT_Y = 70, CAT_H = 66;
+    private static int FN_Y = 144, FN_H = 270;
+    private static int RP_X = 447, RP_Y = 70, RP_W = 299, RP_H = H - 70 - 14;
+    private static final int SEARCH_X = 235, SEARCH_W = 200;
+    private static final int COLS = 3, TILE_H = 56, TILE_GAP = 6;
+    private static int TILE_W = 90, ROWS_VIS = 3, TAB_W = 31;
     // прокрутка каждой вкладки запоминается до выхода из игры
     private static final int[] listScroll = new int[10]; // 9 вкладок Visual и страница Models
     private static final int SET_ROW = 34;
     private static final int VISIBLE = 6;
     private static final int THEME_W = 50;
     private static final String[] TABS = {"HUD", "Инфо", "Ввод", "Бой", "Мир", "Экран", "Небо", "Цели", "UI"};
-    private static final int TAB_W = (CT_W - 12) / 9;
     private static int tab = 0; // вкладка запоминается до выхода из игры
     private static int section = 0; // боковая вкладка: 0 Visual, 1 Models
     private static final String[] SECTIONS = {"Главная", "Models"};
@@ -135,6 +137,10 @@ public class MenuScreen extends Screen {
     private float settingsTime = 1;
     private float sliderX, sliderW;
     private Toggle selected;
+    private static final net.minecraft.util.Identifier AVATAR =
+            net.minecraft.util.Identifier.of("anonvisual", "textures/gui/avatar.png");
+    private String query = ""; // строка поиска функций
+    private boolean searchFocus;
     private boolean waitingKey; // ждём клавишу для выбранной функции
     private int scroll = 0;
     private float scrollPos = 0;
@@ -207,6 +213,35 @@ public class MenuScreen extends Screen {
 
     public MenuScreen() {
         super(Text.literal("AnonVisual"));
+    }
+
+    /** Раскладка меню под размер окна. */
+    private void layout() {
+        W = Math.min(760, width - 8);
+        H = Math.min(428, height - 6);
+        SB_X = 14;
+        SB_Y = 70;
+        SB_W = 118;
+        SB_H = H - SB_Y - 14;
+        CT_X = SB_X + SB_W + 8;
+        int rest = W - 2 * SB_X - SB_W - 16;
+        CT_W = rest / 2;
+        RP_W = rest - CT_W;
+        RP_X = CT_X + CT_W + 8;
+        RP_Y = SB_Y;
+        RP_H = SB_H;
+        CAT_Y = SB_Y;
+        CAT_H = 66;
+        FN_Y = CAT_Y + CAT_H + 8;
+        FN_H = SB_Y + SB_H - FN_Y;
+        TILE_W = (CT_W - 16 - 2 * TILE_GAP) / COLS;
+        ROWS_VIS = Math.max(1, (FN_H - 30) / (TILE_H + TILE_GAP));
+        TAB_W = (CT_W - 12) / 9;
+    }
+
+    @Override
+    protected void init() {
+        layout();
     }
 
     private int left() {
@@ -293,6 +328,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        layout();
         long now = System.nanoTime();
         dt = Math.min(0.05f, (now - last) / 1_000_000_000f);
         last = now;
@@ -333,13 +369,17 @@ public class MenuScreen extends Screen {
         int panelX = (width - panelW) / 2;
         int panelY = Math.round(IslandAnim.lerp(fromY, y, kd));
         float radius = IslandAnim.lerp(c.island ? Island.H / 2f : 18, 22, IslandAnim.clamp(kh));
-        float tint = IslandAnim.lerp(0.1f, 0.58f, IslandAnim.clamp(kh));
+        float tint = IslandAnim.lerp(0.1f, 0.06f, IslandAnim.clamp(kh));
         int winColor = c.lightTheme ? 0xDCD2FF : 0x0A0420;
         int glassColor = c.island
                 ? Theme.mix(Settings.color("island"), winColor, IslandAnim.clamp(kh))
                 : winColor;
+        // фон за меню: тёмно-фиолетовая вуаль на весь экран, как на макете
+        float veil = IslandAnim.clamp(kh) * IslandAnim.clamp(kh);
+        context.fillGradient(0, 0, width, height, argb(c.lightTheme ? 0xD9CCFF : 0x120632, 0.72f * veil),
+                argb(c.lightTheme ? 0xC4B3FF : 0x05020F, 0.84f * veil));
         if (c.island || open > 0.5f) {
-            Glass.panel(context, panelX, panelY, panelW, panelH, radius, glassColor, tint);
+            Glass.panel(context, panelX, panelY, panelW, panelH, radius, glassColor, tint, 0.04f + 0.24f * (1 - veil));
         } else {
             Glass.fill(context, panelX, panelY, panelW, panelH, radius, Theme.overlay(),
                     0.1f * IslandAnim.smooth(open * 2));
@@ -399,25 +439,55 @@ public class MenuScreen extends Screen {
 
     private void renderHeader(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
         int accent = c.accentColor();
-        // знак: стеклянный квадрат с буквой
-        Glass.fill(context, x + 8, y + 3, 40, 40, 20, accent, 0.22f * alpha);
-        starIcon(context, x + 14, y + 9, 28, accent, alpha);
-        Glass.fill(context, x + 24, y + 19, 8, 8, 4, 0xFFFFFF, 0.85f * alpha);
-        bigText(context, "AnonVisual", x + 50, y + 7, 1.6f, 0xFFFFFF, alpha);
-        text(context, "Modern Minecraft Visuals", x + 51, y + 26, 0xC4C8DA, alpha);
+        // аватарка визуалов
+        Glass.fill(context, x + 6, y + 3, 56, 56, 28, accent, 0.22f * alpha);
+        context.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, AVATAR, x + 10, y + 7, 0f, 0f,
+                48, 48, 96, 96, 96, 96, argb(0xFFFFFF, alpha));
+        bigText(context, "AnonVisual", x + 70, y + 12, 2.2f, 0xFFFFFF, alpha);
+        text(context, "Modern Minecraft Visuals", x + 71, y + 36, 0xC4C8DA, alpha);
 
-        boolean overClose = live && inside(mx, my, left() + W - 34, top() + 10, 22, 22);
+        // строка поиска по всем функциям
+        int sx = x + SEARCH_X;
+        boolean overSearch = live && inside(mx, my, left() + SEARCH_X, top() + 17, SEARCH_W, 26);
+        float searchHover = anim("search", searchFocus ? 1 : overSearch ? 0.5f : 0, 18);
+        card(context, sx, y + 17, SEARCH_W, 26, 13, alpha, searchHover);
+        Glass.fill(context, sx + 10, y + 24, 9, 9, 4.5f, 0xFFFFFF, 0.8f * alpha);
+        Glass.fill(context, sx + 12, y + 26, 5, 5, 2.5f, body(), alpha);
+        Glass.fill(context, sx + 17, y + 32, 5, 2, 1, 0xFFFFFF, 0.8f * alpha);
+        if (query.isEmpty() && !searchFocus) {
+            text(context, "Поиск функций", sx + 28, y + 26, 0xC4C8DA, alpha);
+        } else {
+            String shown = textRenderer.trimToWidth(query, SEARCH_W - 44);
+            text(context, shown, sx + 28, y + 26, 0xFFFFFF, alpha);
+            if (searchFocus && System.currentTimeMillis() / 500 % 2 == 0) {
+                Glass.fill(context, sx + 28 + textRenderer.getWidth(shown), y + 24, 1, 11, 0.5f, 0xFFFFFF, alpha);
+            }
+            if (!query.isEmpty()) {
+                centered(context, "x", sx + SEARCH_W - 20, 14, y + 26, 0xC4C8DA, alpha);
+            }
+        }
+
+        // две квадратные кнопки: «–» переключает тёмную и светлую тему, «x» закрывает меню
+        boolean overTheme = live && inside(mx, my, left() + W - 76, top() + 12, 30, 30);
+        float themeHover = anim("theme.btn", overTheme ? 1 : 0, 18);
+        card(context, x + W - 76, y + 12, 30, 30, 9, alpha, themeHover);
+        // солнце: меняет тему меню на светлую и обратно
+        int sunColor = c.lightTheme ? 0xFFB020 : 0xFFFFFF;
+        float cx0 = x + W - 61, cy0 = y + 27;
+        Glass.fill(context, cx0 - 4, cy0 - 4, 8, 8, 4, sunColor, alpha);
+        float[][] rays = {{0, -7}, {7, 0}, {0, 7}, {-7, 0}};
+        for (float[] ray : rays) {
+            Glass.fill(context, cx0 + ray[0] - 1, cy0 + ray[1] - 1, 2, 2, 1, sunColor, alpha);
+        }
+        for (int i = 0; i < 4; i++) {
+            float dx = (i < 2 ? 5 : -5), dy = (i % 2 == 0 ? -5 : 5);
+            Glass.fill(context, cx0 + dx - 1, cy0 + dy - 1, 2, 2, 1, sunColor, alpha);
+        }
+        boolean overClose = live && inside(mx, my, left() + W - 40, top() + 12, 30, 30);
         float hover = anim("close", overClose ? 1 : 0, 18);
-        card(context, x + W - 34, y + 10, 22, 22, 8, alpha, hover);
-        if (hover > 0.01f) Glass.fill(context, x + W - 33, y + 11, 20, 20, 7, 0xFF5C6C, 0.5f * hover * alpha);
-        centered(context, "x", x + W - 34, 22, y + 17, 0xFFFFFF, alpha);
-
-        int themeX = x + W - 44 - THEME_W * 2;
-        float themePos = anim("theme", c.lightTheme ? 1 : 0, 16);
-        Glass.fill(context, themeX, y + 13, THEME_W * 2, 16, 8, Theme.overlay(), 0.08f * alpha);
-        Glass.fill(context, themeX + themePos * THEME_W, y + 13, THEME_W, 16, 8, accent, 0.75f * alpha);
-        centered(context, "Тёмная", themeX, THEME_W, y + 17, 0xFFFFFF, alpha);
-        centered(context, "Светлая", themeX + THEME_W, THEME_W, y + 17, 0xFFFFFF, alpha);
+        card(context, x + W - 40, y + 12, 30, 30, 9, alpha, hover);
+        if (hover > 0.01f) Glass.fill(context, x + W - 39, y + 13, 28, 28, 8, 0xFF5C6C, 0.5f * hover * alpha);
+        centered(context, "x", x + W - 40, 30, y + 23, 0xFFFFFF, alpha);
     }
 
     private void renderSidebar(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
@@ -550,11 +620,11 @@ public class MenuScreen extends Screen {
             }
             // значок: кружок с первой буквой; у включённой функции он залит цветом
             String letter = t.name().isEmpty() ? "?" : t.name().substring(0, 1).toUpperCase();
-            int lw = Math.round(textRenderer.getWidth(letter) * 1.7f);
-            bigText(context, letter, tx + (TILE_W - lw) / 2, ty + 7 - Math.round(hover * 1.5f), 1.7f,
+            int lw = Math.round(textRenderer.getWidth(letter) * 2f);
+            bigText(context, letter, tx + (TILE_W - lw) / 2, ty + 11 - Math.round(hover * 1.5f), 2f,
                     on > 0.5f ? accent : 0xC4C8DA, a);
             String name = textRenderer.trimToWidth(t.name(), TILE_W - 8);
-            centered(context, name, tx, TILE_W, ty + 34, 0xFFFFFF, a);
+            centered(context, name, tx, TILE_W, ty + TILE_H - 17, 0xFFFFFF, a);
             if (Binds.has(t.id())) {
                 Glass.fill(context, tx + TILE_W - 12, ty + 5, 6, 6, 3, 0xFFD93D, 0.9f * a);
             }
@@ -796,7 +866,39 @@ public class MenuScreen extends Screen {
     }
 
     private List<Toggle> page() {
+        if (!query.isEmpty()) return searchResults();
         return section == 1 ? models : shownPages.get(tab);
+    }
+
+    private List<Toggle> searchResults() {
+        String q = query.toLowerCase(java.util.Locale.ROOT);
+        List<Toggle> found = new ArrayList<>();
+        for (List<Toggle> list : shownPages) {
+            for (Toggle t : list) {
+                if (t.name().toLowerCase(java.util.Locale.ROOT).contains(q)
+                        || t.id().toLowerCase(java.util.Locale.ROOT).contains(q)) found.add(t);
+            }
+        }
+        for (Toggle t : models) {
+            if (t.name().toLowerCase(java.util.Locale.ROOT).contains(q) && !found.contains(t)) found.add(t);
+        }
+        return found;
+    }
+
+    private void setQuery(String text) {
+        query = text;
+        listScroll[idx()] = 0;
+        listPos = 0;
+        pageTime = 0;
+    }
+
+    @Override
+    public boolean charTyped(char chr, int modifiers) {
+        if (searchFocus && !closing && chr >= 32 && chr != 127 && query.length() < 24) {
+            setQuery(query + chr);
+            return true;
+        }
+        return super.charTyped(chr, modifiers);
     }
 
     private List<Toggle> buildModels() {
@@ -898,12 +1000,21 @@ public class MenuScreen extends Screen {
 
     /** Шапка, боковая панель и вкладки категорий. */
     private void clickChrome(double mx, double my, int x, int y) {
-        if (inside(mx, my, x + W - 34, y + 10, 22, 22)) {
+        if (inside(mx, my, x + W - 40, y + 12, 30, 30)) {
             close();
             return;
         }
+        if (inside(mx, my, x + W - 76, y + 12, 30, 30)) {
+            c.lightTheme = !c.lightTheme;
+            return;
+        }
+        if (inside(mx, my, x + SEARCH_X, y + 17, SEARCH_W, 26)) {
+            if (!query.isEmpty() && mx > x + SEARCH_X + SEARCH_W - 28) setQuery("");
+            searchFocus = true;
+            return;
+        }
+        searchFocus = false;
         for (int i = 0; i < 2; i++) {
-            if (inside(mx, my, x + W - 44 - THEME_W * 2 + i * THEME_W, y + 13, THEME_W, 16)) c.lightTheme = i == 1;
             if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 34, SB_W - 12, 30)) setSection(i);
         }
         for (int i = 0; i <= Config.ACCENTS.length; i++) {
@@ -1035,6 +1146,17 @@ public class MenuScreen extends Screen {
             // повторный Esc закрывает сразу, не дожидаясь анимации
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) super.close();
             return true;
+        }
+        if (searchFocus && picker == null && !waitingKey) {
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!query.isEmpty()) setQuery(query.substring(0, query.length() - 1));
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_ENTER) {
+                searchFocus = false;
+                return true;
+            }
+            if (keyCode != GLFW.GLFW_KEY_F3) return true; // пока печатаем, клавиши не закрывают меню
         }
         if (waitingKey) {
             if (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
