@@ -166,6 +166,7 @@ public final class Settings {
                 choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
                 slider("size", "Размер модели", 0.4f, 2.5f, 0.05f, 1f),
                 toggle("editor", "Нарисовать свой меч", false));
+        add("keysFix", toggle("reset", "Сбросить клавиши игры", false));
         add("customInventory", choice("style", "Стиль", 0, "Ликвид гласс", "Цвет", "Картинка"),
                 color(),
                 slider("opacity", "Плотность", 0.2f, 1f, 0.05f, 0.7f),

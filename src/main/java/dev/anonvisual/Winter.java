@@ -355,15 +355,20 @@ public final class Winter {
             int upper = SnowField.mixColor(sh[ia], 0x9DB6DC, 0.3);
             int upperB = SnowField.mixColor(sh[ib], 0x9DB6DC, 0.3);
             int lower = SnowField.mixColor(0x9DB6DC, 0x7F95B5, 0.6);
+            // снег лежит только на верхушке блока: стенка свисает не ниже четверти блока и тает к низу
+            double drape = 0.22 + th[ia] * 0.8;
+            double lowA = Math.max(neighbor + th[ia], top + th[ia] - drape);
+            double lowB = Math.max(neighbor + th[ib], top + th[ib] - drape);
+            int fade = 0;
             // порядок вершин зависит от стороны: стенка должна смотреть наружу, в сторону соседнего блока
             if (!flip) {
                 vertex(vc, m, cam, xa, top + th[ia], za, upper, alpha, light);
                 vertex(vc, m, cam, xb, top + th[ib], zb, upperB, alpha, light);
-                vertex(vc, m, cam, xb, neighbor + th[ib], zb, lower, alpha, light);
-                vertex(vc, m, cam, xa, neighbor + th[ia], za, lower, alpha, light);
+                vertex(vc, m, cam, xb, lowB, zb, lower, fade, light);
+                vertex(vc, m, cam, xa, lowA, za, lower, fade, light);
             } else {
-                vertex(vc, m, cam, xa, neighbor + th[ia], za, lower, alpha, light);
-                vertex(vc, m, cam, xb, neighbor + th[ib], zb, lower, alpha, light);
+                vertex(vc, m, cam, xa, lowA, za, lower, fade, light);
+                vertex(vc, m, cam, xb, lowB, zb, lower, fade, light);
                 vertex(vc, m, cam, xb, top + th[ib], zb, upperB, alpha, light);
                 vertex(vc, m, cam, xa, top + th[ia], za, upper, alpha, light);
             }

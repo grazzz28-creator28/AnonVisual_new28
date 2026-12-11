@@ -36,6 +36,18 @@ public final class Draw {
         return r << 16 | g << 8 | b;
     }
 
+    /** Плавный переход между двумя цветами: k от 0 до 1. */
+    public static int mix(int a, int b, double k) {
+        k = Math.max(0, Math.min(1, k));
+        int result = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int from = a >> shift & 255;
+            int to = b >> shift & 255;
+            result |= (int) Math.round(from + (to - from) * k) << shift;
+        }
+        return result;
+    }
+
     /** Расстояние от камеры до точки. */
     public double distance(double x, double y, double z) {
         return Math.sqrt((x - camX) * (x - camX) + (y - camY) * (y - camY) + (z - camZ) * (z - camZ));

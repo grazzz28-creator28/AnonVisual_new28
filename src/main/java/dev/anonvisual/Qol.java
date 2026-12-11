@@ -61,7 +61,7 @@ public final class Qol {
     public static void register() {
         // клавишу можно сменить в настройках управления игры
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.anonvisual.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, "category.anonvisual"));
+                "key.anonvisual.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_V, "category.anonvisual"));
         ClientTickEvents.END_CLIENT_TICK.register(Qol::tick);
     }
 

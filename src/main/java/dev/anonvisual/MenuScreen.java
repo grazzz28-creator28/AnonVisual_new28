@@ -15,22 +15,24 @@ import java.util.function.BooleanSupplier;
 public class MenuScreen extends Screen {
     private record Toggle(String id, String name, String info, BooleanSupplier get, Runnable flip) {}
 
-    private static final int W = 320;
-    private static final int H = 254;
-    private static final int ROW = 32;
-    private static final int LIST_Y = 51;
-    private static final int LIST_H = 4 * ROW - 2;
+    private static final int W = 660;
+    private static final int H = 340;
+    // левая панель, центр (категории и функции) и правая панель настроек
+    private static final int SB_X = 8, SB_Y = 46, SB_W = 108, SB_H = H - 54;
+    private static final int CT_X = 122, CT_W = 330;
+    private static final int CAT_Y = 46, CAT_H = 32;
+    private static final int FN_Y = 84, FN_H = H - 8 - 84;
+    private static final int RP_X = 458, RP_Y = 46, RP_W = 194, RP_H = H - 54;
+    private static final int COLS = 3, TILE_W = 100, TILE_H = 50, TILE_GAP = 6, ROWS_VIS = 4;
     // прокрутка каждой вкладки запоминается до выхода из игры
     private static final int[] listScroll = new int[10]; // 9 вкладок Visual и страница Models
-    private static final int SET_ROW = 28;
+    private static final int SET_ROW = 34;
     private static final int VISIBLE = 6;
-    private static final int THEME_W = 58;
+    private static final int THEME_W = 50;
     private static final String[] TABS = {"HUD", "Инфо", "Ввод", "Бой", "Мир", "Экран", "Небо", "Цели", "UI"};
-    private static final int TAB_W = (W - 24) / 9;
+    private static final int TAB_W = (CT_W - 12) / 9;
     private static int tab = 0; // вкладка запоминается до выхода из игры
     private static int section = 0; // боковая вкладка: 0 Visual, 1 Models
-    private static final int RAIL_W = 54;
-    private static final int RAIL_BTN = 46;
     private static final String[] SECTIONS = {"Visual", "Models"};
     // функции с 3D-моделями: они же остались и в своих вкладках Visual
     private static final String[] MODEL_IDS = {"customModels", "customSword", "chinaHat", "wings"};
@@ -96,7 +98,7 @@ public class MenuScreen extends Screen {
                             () -> c.clouds, () -> c.clouds = !c.clouds),
                     new Toggle("stars", "Звёзды", "Звёзды даже днём",
                             () -> c.stars, () -> c.stars = !c.stars),
-                    new Toggle("dayTime", "Время суток", "Меняет время только на экране",
+                    new Toggle("dayTime", "Время суток", "Своё время: стоит на месте или идёт быстрее, видно только тебе",
                             () -> c.dayTime, () -> c.dayTime = !c.dayTime)),
             List.of(
                     new Toggle("targetHud", "Инфо о цели", "Здоровье и броня под прицелом",
@@ -130,10 +132,10 @@ public class MenuScreen extends Screen {
     private float pageTime = 0;
     private float listPos = listScroll[idx()];
     private int slideDir = 1;
-    private float detail = 0; // 0 = список функций, 1 = настройки
+    private float settingsTime = 1;
+    private float sliderX, sliderW;
     private Toggle selected;
     private boolean waitingKey; // ждём клавишу для выбранной функции
-    private boolean showDetail;
     private int scroll = 0;
     private float scrollPos = 0;
 
@@ -255,6 +257,14 @@ public class MenuScreen extends Screen {
         Glass.fill(context, x + 1.5f + on * (13 - stretch), y + 1.5f, 10 + stretch, 10, 5, 0xFFFFFF, alpha);
     }
 
+    private int pickerX() {
+        return (width - 320) / 2;
+    }
+
+    private int pickerY() {
+        return Math.max(2, (height - 232) / 2);
+    }
+
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         long now = System.nanoTime();
@@ -270,7 +280,7 @@ public class MenuScreen extends Screen {
         pageTime += dt;
         tabPos = approach(tabPos, tab, 18);
         sectionPos = approach(sectionPos, section, 18);
-        detail = approach(detail, showDetail ? 1 : 0, 15);
+        settingsTime += dt;
 
         int x = left();
         int y = top();
@@ -296,7 +306,7 @@ public class MenuScreen extends Screen {
         int panelH = Math.round(IslandAnim.lerp(fromH, H, kh));
         int panelX = (width - panelW) / 2;
         int panelY = Math.round(IslandAnim.lerp(fromY, y, kd));
-        float radius = IslandAnim.lerp(c.island ? Island.H / 2f : 18, 18, IslandAnim.clamp(kh));
+        float radius = IslandAnim.lerp(c.island ? Island.H / 2f : 18, 22, IslandAnim.clamp(kh));
         float tint = IslandAnim.lerp(0.1f, 0.08f, IslandAnim.clamp(kh));
         int glassColor = c.island
                 ? Theme.mix(Settings.color("island"), c.accentColor(), IslandAnim.clamp(kh))
@@ -323,32 +333,23 @@ public class MenuScreen extends Screen {
         y -= Math.round((1 - show) * 10);
 
         pickerAnim = approach(pickerAnim, picker != null ? 1 : 0, 16);
-        if (picker != null) {
-            renderPicker(context, x + Math.round((1 - pickerAnim) * 30), y, pickerAnim * show);
-        } else {
-            float listAlpha = (1 - Math.min(1, detail * 1.8f)) * show;
-            float detailAlpha = Math.max(0, detail * 1.8f - 0.8f) * show;
-            if (listAlpha > 0.02f) renderList(context, x - Math.round(detail * 36), y, mouseX, mouseY, listAlpha);
-            if (selected != null && detailAlpha > 0.02f) {
-                renderDetail(context, x + Math.round((1 - detail) * 36), y, mouseX, mouseY, detailAlpha);
-            }
-        }
-
-        String hint = picker != null ? "ПКМ или Esc: назад"
-                : waitingKey ? "Клавиша или боковая кнопка мыши"
-                : showDetail ? "Колесо: листать   ПКМ/Esc: назад" : "Колесо: листать  ЛКМ: вкл  ПКМ: настройки";
-        String second = "Размер HUD меняется в редакторе";
-        if (waitingKey) {
-            second = "Esc: отмена   Delete: убрать клавишу";
-        } else if (showDetail && picker == null && selected != null && Binds.has(selected.id())) {
-            String other = Binds.conflict(selected.id());
-            second = other == null ? "ПКМ по кнопке клавиши: убрать"
-                    : textRenderer.trimToWidth("Эта клавиша занята: " + other, W - 24);
-        }
-        centered(context, hint, x, W, y + 231, 0xFFFFFF, 0.85f * show);
-        centered(context, second, x, W, y + 242, 0xC4C8DA, show);
+        boolean live = picker == null && !closing;
+        renderHeader(context, x, y, mouseX, mouseY, show, live);
+        renderSidebar(context, x, y, mouseX, mouseY, show, live);
+        renderCategories(context, x, y, show);
+        renderFunctions(context, x, y, mouseX, mouseY, show, live);
+        renderSettings(context, x, y, mouseX, mouseY, show, live);
         context.disableScissor();
-        renderRail(context, mouseX, mouseY, show);
+
+        if (pickerAnim > 0.01f) {
+            // палитра открывается поверх меню отдельным окном
+            float pa = pickerAnim * show;
+            context.fill(0, 0, width, height, argb(0, 0.35f * pa));
+            int px = pickerX() + Math.round((1 - pickerAnim) * 20);
+            int py = pickerY();
+            Glass.panel(context, px, py, 320, 232, 18, c.accentColor(), 0.1f * pa);
+            if (picker != null) renderPicker(context, px, py, pa);
+        }
         context.getMatrices().pop();
     }
 
@@ -361,180 +362,274 @@ public class MenuScreen extends Screen {
                 x, 220, 19, 0xFFFFFF, 1f);
     }
 
-    /** Номер функции под курсором или -1. */
-    private int rowAt(double mx, double my) {
-        int x = left();
-        int y = top() + LIST_Y;
-        if (!inside(mx, my, x + 8, y, W - 18, LIST_H)) return -1;
-        double inner = my - y + listPos * ROW;
-        int index = (int) Math.floor(inner / ROW);
-        if (inner - index * ROW >= ROW - 3 || index >= page().size()) return -1;
-        return index;
+    private void bigText(DrawContext context, String s, int x, int y, float scale, int rgb, float alpha) {
+        context.getMatrices().push();
+        context.getMatrices().translate(x, y, 0);
+        context.getMatrices().scale(scale, scale, 1f);
+        text(context, s, 0, 0, rgb, alpha);
+        context.getMatrices().pop();
     }
 
-    private void renderList(DrawContext context, int x, int y, int mouseX, int mouseY, float alpha) {
+    private void renderHeader(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
         int accent = c.accentColor();
-        Glass.fill(context, x + 16, y + 12, 7, 7, 3.5f, accent, alpha);
-        text(context, "AnonVisual", x + 28, y + 12, 0xFFFFFF, alpha);
+        // знак: стеклянный квадрат с буквой
+        Glass.fill(context, x + 14, y + 8, 28, 28, 9, accent, 0.85f * alpha);
+        Glass.fill(context, x + 16, y + 10, 24, 12, 6, 0xFFFFFF, 0.18f * alpha);
+        bigText(context, "A", x + 23, y + 14, 1.5f, 0xFFFFFF, alpha);
+        bigText(context, "AnonVisual", x + 50, y + 7, 1.6f, 0xFFFFFF, alpha);
+        text(context, "Modern Minecraft Visuals", x + 51, y + 26, 0xC4C8DA, alpha);
 
-        // переключатель темы
-        int themeX = x + W - 12 - THEME_W * 2;
+        boolean overClose = live && inside(mx, my, left() + W - 34, top() + 10, 22, 22);
+        float hover = anim("close", overClose ? 1 : 0, 18);
+        Glass.fill(context, x + W - 34, y + 10, 22, 22, 8, hover > 0.5f ? 0xFF5C6C : Theme.overlay(),
+                (0.12f + 0.3f * hover) * alpha);
+        centered(context, "x", x + W - 34, 22, y + 17, 0xFFFFFF, alpha);
+
+        int themeX = x + W - 44 - THEME_W * 2;
         float themePos = anim("theme", c.lightTheme ? 1 : 0, 16);
-        Glass.fill(context, themeX, y + 7, THEME_W * 2, 16, 8, Theme.overlay(), 0.08f * alpha);
-        Glass.fill(context, themeX + themePos * THEME_W, y + 7, THEME_W, 16, 8, accent, 0.75f * alpha);
-        centered(context, "Тёмная", themeX, THEME_W, y + 11, 0xFFFFFF, alpha);
-        centered(context, "Светлая", themeX + THEME_W, THEME_W, y + 11, 0xFFFFFF, alpha);
+        Glass.fill(context, themeX, y + 13, THEME_W * 2, 16, 8, Theme.overlay(), 0.08f * alpha);
+        Glass.fill(context, themeX + themePos * THEME_W, y + 13, THEME_W, 16, 8, accent, 0.75f * alpha);
+        centered(context, "Тёмная", themeX, THEME_W, y + 17, 0xFFFFFF, alpha);
+        centered(context, "Светлая", themeX + THEME_W, THEME_W, y + 17, 0xFFFFFF, alpha);
+    }
 
-        // вкладки: подсветка плавно переезжает и тянется в пути
-        if (section == 1) {
-            // у Models одна страница, вкладки категорий не нужны
-            Glass.fill(context, x + 12, y + 27, W - 24, 18, 9, accent, 0.75f * alpha);
-            centered(context, "Models: 3D-модели", x, W, y + 32, 0xFFFFFF, alpha);
-        } else {
-            float travel = Math.min(1, Math.abs(tab - tabPos));
-            float stretch = travel * 12;
-            Glass.fill(context, x + 12, y + 27, TAB_W * TABS.length, 18, 9, Theme.overlay(), 0.08f * alpha);
-            float hx = x + 12 + tabPos * TAB_W - (slideDir > 0 ? stretch : 0);
-            Glass.fill(context, hx, y + 27, TAB_W + stretch, 18, 9, accent, 0.75f * alpha);
-            for (int i = 0; i < TABS.length; i++) {
-                centered(context, TABS[i], x + 12 + i * TAB_W, TAB_W, y + 32, 0xFFFFFF, alpha);
+    private void renderSidebar(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
+        int accent = c.accentColor();
+        int sx = x + SB_X;
+        int sy = y + SB_Y;
+        Glass.fill(context, sx, sy, SB_W, SB_H, 14, Theme.overlay(), 0.07f * alpha);
+        Glass.fill(context, sx + 6, sy + 6 + sectionPos * 34, SB_W - 12, 30, 10, accent, 0.7f * alpha);
+        for (int i = 0; i < 2; i++) {
+            int by = sy + 6 + i * 34;
+            boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 34, SB_W - 12, 30);
+            float hover = anim("side." + i, over ? 1 : 0, 18);
+            if (hover > 0.01f) Glass.fill(context, sx + 6, by, SB_W - 12, 30, 10, Theme.overlay(), 0.1f * hover * alpha);
+            int ix = sx + 14;
+            if (i == 0) {
+                Glass.fill(context, ix, by + 7, 16, 16, 8, 0xFFFFFF, 0.9f * alpha);
+                Glass.fill(context, ix + 4, by + 11, 8, 8, 4, 0x1B1E2B, 0.9f * alpha);
+            } else {
+                Glass.fill(context, ix, by + 10, 11, 11, 3, 0xFFFFFF, 0.9f * alpha);
+                Glass.fill(context, ix + 5, by + 6, 11, 11, 3, 0xFFFFFF, 0.55f * alpha);
+            }
+            text(context, SECTIONS[i], sx + 38, by + 11, 0xFFFFFF, alpha);
+        }
+
+        text(context, "Цвет оформления", sx + 10, sy + 80, 0xC4C8DA, alpha);
+        float ring = anim("accent", c.accent, 18);
+        int ringRow = (int) ring / 5;
+        float fx = sx + 8 + (ring - ringRow * 5) * 18;
+        Glass.fill(context, fx, sy + 91 + ringRow * 18, 18, 18, 9, Theme.overlay(), 0.9f * alpha);
+        for (int i = 0; i <= Config.ACCENTS.length; i++) {
+            int dx = sx + 10 + (i % 5) * 18;
+            int dy = sy + 93 + (i / 5) * 18;
+            if (i < Config.ACCENTS.length) {
+                Glass.fill(context, dx, dy, 14, 14, 7, Config.ACCENTS[i], alpha);
+            } else {
+                Glass.fill(context, dx, dy, 14, 14, 7, c.customAccent, alpha);
+                centered(context, "+", dx, 14, dy + 3, 0xFFFFFF, alpha);
             }
         }
 
-        // функции выезжают по очереди и плавно листаются колесом
-        List<Toggle> toggles = page();
+        // карточка игрока
+        String name = client != null && client.getSession() != null ? client.getSession().getUsername() : "Игрок";
+        int py = sy + SB_H - 66;
+        Glass.fill(context, sx + 6, py, SB_W - 12, 30, 10, Theme.overlay(), 0.1f * alpha);
+        Glass.fill(context, sx + 11, py + 5, 20, 20, 10, accent, 0.8f * alpha);
+        centered(context, name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(), sx + 11, 20, py + 11, 0xFFFFFF, alpha);
+        text(context, textRenderer.trimToWidth(name, SB_W - 50), sx + 36, py + 6, 0xFFFFFF, alpha);
+        boolean inGame = client != null && client.world != null;
+        Glass.fill(context, sx + 36, py + 19, 5, 5, 2.5f, inGame ? 0x4CE08A : 0x9AA0B8, alpha);
+        text(context, inGame ? "В игре" : "В меню", sx + 45, py + 17, 0xC4C8DA, alpha);
+
+        boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + SB_H - 30, SB_W - 12, 22);
+        float hover = anim("editor", over ? 1 : 0, 18);
+        Glass.fill(context, sx + 6, sy + SB_H - 30, SB_W - 12, 22, 10, accent, (0.4f + 0.3f * hover) * alpha);
+        centered(context, "Редактор HUD", sx + 6, SB_W - 12, sy + SB_H - 23, 0xFFFFFF, alpha);
+    }
+
+    private void renderCategories(DrawContext context, int x, int y, float alpha) {
+        int accent = c.accentColor();
+        int px = x + CT_X;
+        int py = y + CAT_Y;
+        Glass.fill(context, px, py, CT_W, CAT_H, 14, Theme.overlay(), 0.07f * alpha);
+        if (section == 1) {
+            Glass.fill(context, px + 6, py + 6, CT_W - 12, 20, 10, accent, 0.75f * alpha);
+            centered(context, "Models: 3D-модели", px, CT_W, py + 12, 0xFFFFFF, alpha);
+            return;
+        }
+        float travel = Math.min(1, Math.abs(tab - tabPos));
+        float stretch = travel * 12;
+        float hx = px + 6 + tabPos * TAB_W - (slideDir > 0 ? stretch : 0);
+        Glass.fill(context, hx, py + 6, TAB_W + stretch, 20, 10, accent, 0.75f * alpha);
+        for (int i = 0; i < TABS.length; i++) {
+            centered(context, TABS[i], px + 6 + i * TAB_W, TAB_W, py + 12, 0xFFFFFF, alpha);
+        }
+    }
+
+    /** Номер функции под курсором или -1. */
+    private int tileAt(double mx, double my) {
+        int gx = left() + CT_X + 8;
+        int gy = top() + FN_Y + 26;
+        if (!inside(mx, my, gx, gy, CT_W - 16, FN_H - 29)) return -1;
+        double rel = my - gy + listPos * (TILE_H + TILE_GAP);
+        int row = (int) Math.floor(rel / (TILE_H + TILE_GAP));
+        if (rel - row * (TILE_H + TILE_GAP) >= TILE_H) return -1;
+        double rx = mx - gx;
+        int col = (int) (rx / (TILE_W + TILE_GAP));
+        if (col >= COLS || rx - col * (TILE_W + TILE_GAP) >= TILE_W) return -1;
+        int i = row * COLS + col;
+        return i >= 0 && i < page().size() ? i : -1;
+    }
+
+    private void renderFunctions(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
+        int accent = c.accentColor();
+        int px = x + CT_X;
+        int py = y + FN_Y;
+        Glass.fill(context, px, py, CT_W, FN_H, 14, Theme.overlay(), 0.07f * alpha);
+        Glass.fill(context, px + 12, py + 9, 8, 8, 4, accent, alpha);
+        text(context, "Функции визуала", px + 26, py + 9, 0xFFFFFF, alpha);
+
+        List<Toggle> list = page();
+        int hovered = live ? tileAt(mx, my) : -1;
+        String hint = hovered >= 0 ? list.get(hovered).info() : "ЛКМ: вкл/выкл   ПКМ: настройки";
+        hint = textRenderer.trimToWidth(hint, CT_W - 150);
+        text(context, hint, px + CT_W - 10 - textRenderer.getWidth(hint), py + 9, 0xC4C8DA, alpha);
+
         listPos = approach(listPos, listScroll[idx()], 18);
-        int first = Math.max(0, (int) listPos);
-        context.enableScissor(left(), y + LIST_Y, left() + W, y + LIST_Y + LIST_H);
-        for (int i = first; i < Math.min(toggles.size(), first + 5); i++) {
-            Toggle t = toggles.get(i);
-            float p = easeOut((pageTime - (i - first) * 0.045f) / 0.24f);
+        int first = Math.max(0, (int) Math.floor(listPos));
+        context.enableScissor(px, py + 24, px + CT_W, py + FN_H - 3);
+        for (int i = 0; i < list.size(); i++) {
+            int row = i / COLS;
+            int col = i % COLS;
+            if (row < first - 1 || row > first + ROWS_VIS) continue;
+            Toggle t = list.get(i);
+            float p = easeOut((pageTime - Math.max(0, row - first) * 0.05f - col * 0.025f) / 0.24f);
             float a = alpha * p;
             if (a < 0.02f) continue;
-            int rx = x + Math.round((1 - p) * 30 * slideDir);
-            int ry = y + LIST_Y + Math.round((i - listPos) * ROW);
-            boolean over = !showDetail && rowAt(mouseX, mouseY) == i;
-            float hover = anim("hover." + t.id(), over ? 1 : 0, 18);
+            int tx = px + 8 + col * (TILE_W + TILE_GAP) + Math.round((1 - p) * 24 * slideDir);
+            int ty = py + 26 + Math.round((row - listPos) * (TILE_H + TILE_GAP));
+            float hover = anim("hover." + t.id(), i == hovered ? 1 : 0, 18);
             float on = anim("on." + t.id(), t.get().getAsBoolean() ? 1 : 0, 16);
+            boolean chosen = selected != null && selected.id().equals(t.id());
 
-            Glass.fill(context, rx + 8, ry, W - 18, ROW - 3, 9, Theme.overlay(), (0.07f + 0.09f * hover) * a);
-            Glass.fill(context, rx + 10, ry + 8, 2, 13, 1, accent, Math.max(on, hover) * a);
-            int shift = Math.round(hover * 3);
-            text(context, t.name(), rx + 16 + shift, ry + 5, 0xFFFFFF, a);
-            if (Binds.has(t.id())) {
-                String key = textRenderer.trimToWidth(Binds.label(t.id()), 70);
-                int kx = rx + 16 + shift + textRenderer.getWidth(t.name()) + 6;
-                int kw = textRenderer.getWidth(key) + 8;
-                Glass.fill(context, kx, ry + 3, kw, 12, 4, accent, 0.4f * a);
-                text(context, key, kx + 4, ry + 5, 0xFFFFFF, a);
+            Glass.fill(context, tx, ty, TILE_W, TILE_H, 12, Theme.overlay(), (0.08f + 0.1f * hover) * a);
+            if (on > 0.01f) Glass.fill(context, tx, ty, TILE_W, TILE_H, 12, accent, 0.22f * on * a);
+            if (chosen) {
+                Glass.fill(context, tx, ty + TILE_H - 3, TILE_W, 3, 1.5f, accent, a);
             }
-            text(context, t.info(), rx + 16 + shift, ry + 17, 0xC4C8DA, a);
-            drawSwitch(context, rx + W - 42, ry + 8, on, accent, a);
+            // значок: кружок с первой буквой; у включённой функции он залит цветом
+            Glass.fill(context, tx + TILE_W / 2f - 11, ty + 6 - hover * 1.5f, 22, 22, 11,
+                    on > 0.5f ? accent : Theme.overlay(), (on > 0.5f ? 0.9f : 0.22f) * a);
+            String letter = t.name().isEmpty() ? "?" : t.name().substring(0, 1).toUpperCase();
+            centered(context, letter, tx + TILE_W / 2 - 11, 22, ty + 13 - Math.round(hover * 1.5f), 0xFFFFFF, a);
+            String name = textRenderer.trimToWidth(t.name(), TILE_W - 8);
+            centered(context, name, tx, TILE_W, ty + 34, 0xFFFFFF, a);
+            if (Binds.has(t.id())) {
+                Glass.fill(context, tx + TILE_W - 12, ty + 5, 6, 6, 3, 0xFFD93D, 0.9f * a);
+            }
         }
         context.disableScissor();
 
-        // полоса прокрутки списка
-        if (toggles.size() > 4) {
-            float thumb = LIST_H * 4f / toggles.size();
-            float offset = (LIST_H - thumb) * listPos / (toggles.size() - 4);
-            Glass.fill(context, x + W - 7, y + LIST_Y, 3, LIST_H, 1.5f, Theme.overlay(), 0.12f * alpha);
-            Glass.fill(context, x + W - 7, y + LIST_Y + offset, 3, thumb, 1.5f, accent, alpha);
+        int rows = (list.size() + COLS - 1) / COLS;
+        if (rows > ROWS_VIS) {
+            float track = FN_H - 34;
+            float thumb = track * ROWS_VIS / rows;
+            float offset = (track - thumb) * listPos / (rows - ROWS_VIS);
+            Glass.fill(context, px + CT_W - 5, py + 26, 3, track, 1.5f, Theme.overlay(), 0.12f * alpha);
+            Glass.fill(context, px + CT_W - 5, py + 26 + offset, 3, thumb, 1.5f, accent, alpha);
         }
-
-        // разделитель и цвет оформления
-        Glass.fill(context, x + 16, y + 180, W - 32, 1, 0.5f, Theme.overlay(), 0.18f * alpha);
-        int ay = y + 183;
-        text(context, "Цвет", x + 16, ay + 4, 0xFFFFFF, alpha);
-        float ring = anim("accent", c.accent, 18);
-        Glass.fill(context, x + 58 + ring * 22, ay - 1, 18, 18, 9, Theme.overlay(), 0.9f * alpha);
-        for (int i = 0; i < Config.ACCENTS.length; i++) {
-            Glass.fill(context, x + 60 + i * 22, ay + 1, 14, 14, 7, Config.ACCENTS[i], alpha);
-        }
-        int paletteX = x + 60 + Config.ACCENTS.length * 22;
-        Glass.fill(context, paletteX, ay + 1, 14, 14, 7, c.customAccent, alpha);
-        centered(context, "+", paletteX, 15, ay + 4, 0xFFFFFF, alpha);
-        text(context, "Палитра", paletteX + 20, ay + 4, 0xC4C8DA, alpha);
-
-        boolean over = !showDetail && inside(mouseX, mouseY, left() + 12, top() + 206, W - 24, 18);
-        float hover = anim("editor", over ? 1 : 0, 18);
-        Glass.fill(context, x + 12, y + 206, W - 24, 18, 9, accent, (0.45f + 0.3f * hover) * alpha);
-        centered(context, "Редактор HUD: позиции и размер", x, W, y + 211, 0xFFFFFF, alpha);
     }
 
-    private void button(DrawContext context, String label, int x, int y, int mouseX, int mouseY,
-                        float alpha, String key, boolean active) {
-        boolean over = active && inside(mouseX, mouseY, left() + 12, top() + 206, W - 24, 18);
-        float hover = anim(key, over ? 1 : 0, 18);
-        Glass.fill(context, x + 12, y + 206, W - 24, 18, 9, Theme.overlay(), (0.11f + 0.11f * hover) * alpha);
-        centered(context, label, x, W, y + 211, 0xFFFFFF, alpha);
+    private int settingTop(int y) {
+        return y + RP_Y + 62;
     }
 
-    private void renderDetail(DrawContext context, int x, int y, int mouseX, int mouseY, float alpha) {
+    private void renderSettings(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
         int accent = c.accentColor();
-        Glass.fill(context, x + 12, y + 9, 18, 18, 9, Theme.overlay(), 0.14f * alpha);
-        centered(context, "<", x + 12, 18, y + 14, 0xFFFFFF, alpha);
-        text(context, textRenderer.trimToWidth(selected.name(), W - 194), x + 38, y + 14, 0xFFFFFF, alpha);
-        boolean overKey = showDetail && inside(mouseX, mouseY, left() + W - 150, top() + 10, 100, 16);
+        int rx = x + RP_X;
+        int ry = y + RP_Y;
+        Glass.fill(context, rx, ry, RP_W, RP_H, 14, Theme.overlay(), 0.07f * alpha);
+        if (selected == null) {
+            centered(context, "Кастомизация", rx, RP_W, ry + RP_H / 2 - 12, 0xFFFFFF, alpha);
+            centered(context, "ПКМ по функции", rx, RP_W, ry + RP_H / 2 + 2, 0xC4C8DA, alpha);
+            return;
+        }
+        float a0 = alpha * easeOut(settingsTime / 0.22f);
+        text(context, textRenderer.trimToWidth(selected.name(), RP_W - 60), rx + 12, ry + 10, 0xFFFFFF, a0);
+        text(context, textRenderer.trimToWidth(selected.info(), RP_W - 20), rx + 12, ry + 22, 0xC4C8DA, a0);
+        float on = anim("on." + selected.id(), selected.get().getAsBoolean() ? 1 : 0, 16);
+        drawSwitch(context, rx + RP_W - 38, ry + 9, on, accent, a0);
+
+        boolean overKey = live && inside(mx, my, left() + RP_X + 8, top() + RP_Y + 36, RP_W - 16, 16);
         float keyHover = anim("bindButton", overKey ? 1 : 0, 18);
-        // во время ожидания клавиши кнопка мягко пульсирует
         float glow = waitingKey ? 0.55f + 0.3f * (float) Math.sin(System.currentTimeMillis() % 1000 / 1000.0 * Math.PI * 2)
                 : 0.14f + 0.12f * keyHover;
-        Glass.fill(context, x + W - 150, y + 10, 100, 16, 8, waitingKey ? accent : Theme.overlay(), glow * alpha);
-        String keyText = waitingKey ? "Нажми..." : Binds.has(selected.id())
-                ? "Клавиша: " + Binds.label(selected.id()) : "Назначить";
-        centered(context, textRenderer.trimToWidth(keyText, 96), x + W - 150, 100, y + 14, 0xFFFFFF, alpha);
-        float on = anim("on." + selected.id(), selected.get().getAsBoolean() ? 1 : 0, 16);
-        drawSwitch(context, x + W - 42, y + 11, on, accent, alpha);
+        Glass.fill(context, rx + 8, ry + 36, RP_W - 16, 16, 8, waitingKey ? accent : Theme.overlay(), glow * a0);
+        String keyText = waitingKey ? "Нажми клавишу..." : Binds.has(selected.id())
+                ? "Клавиша: " + Binds.label(selected.id()) : "Назначить клавишу";
+        centered(context, textRenderer.trimToWidth(keyText, RP_W - 24), rx + 8, RP_W - 16, ry + 40, 0xFFFFFF, a0);
+        Glass.fill(context, rx + 10, ry + 57, RP_W - 20, 1, 0.5f, Theme.overlay(), 0.18f * a0);
 
         List<Settings.Setting> list = Settings.of(selected.id());
-        // полоса прокрутки, если настроек больше, чем помещается
         if (list.size() > VISIBLE) {
             float track = VISIBLE * SET_ROW - 3;
             float thumb = track * VISIBLE / list.size();
             scrollPos = approach(scrollPos, scroll, 18);
-            float top = y + 35 + (track - thumb) * scrollPos / (list.size() - VISIBLE);
-            Glass.fill(context, x + W - 6, y + 35, 3, track, 1.5f, Theme.overlay(), 0.12f * alpha);
-            Glass.fill(context, x + W - 6, top, 3, thumb, 1.5f, accent, alpha);
+            float top = ry + 62 + (track - thumb) * scrollPos / (list.size() - VISIBLE);
+            Glass.fill(context, rx + RP_W - 5, ry + 62, 3, track, 1.5f, Theme.overlay(), 0.12f * a0);
+            Glass.fill(context, rx + RP_W - 5, top, 3, thumb, 1.5f, accent, a0);
         }
 
         int end = Math.min(list.size(), scroll + VISIBLE);
         for (int i = scroll; i < end; i++) {
             Settings.Setting s = list.get(i);
-            int ry = y + 35 + (i - scroll) * SET_ROW;
+            int sx = rx + 6;
+            int sy = ry + 62 + (i - scroll) * SET_ROW;
+            int sw = RP_W - 14;
             float value = Settings.get(s.key());
-            Glass.fill(context, x + 8, ry, W - 16, SET_ROW - 3, 9, Theme.overlay(), 0.07f * alpha);
+            Glass.fill(context, sx, sy, sw, SET_ROW - 3, 9, Theme.overlay(), 0.07f * a0);
+            String label = textRenderer.trimToWidth(s.name(), sw - 50);
 
-            if (s.key().equals("customSword.editor") || s.key().equals("customInventory.folder")) {
-                text(context, s.name(), x + 16, ry + 10, 0xFFFFFF, alpha);
-                text(context, "Открыть  >", x + W - 16 - 54, ry + 10, accent, alpha);
+            if (isAction(s.key())) {
+                text(context, label, sx + 8, sy + 11, 0xFFFFFF, a0);
+                String go = s.key().equals("keysFix.reset") ? "Сбросить >" : "Открыть >";
+                text(context, go, sx + sw - 8 - textRenderer.getWidth(go), sy + 11, accent, a0);
             } else if (s.type() == Settings.Type.SWITCH) {
-                text(context, s.name(), x + 16, ry + 10, 0xFFFFFF, alpha);
+                text(context, label, sx + 8, sy + 11, 0xFFFFFF, a0);
                 float k = anim("set." + s.key(), value, 16);
-                drawSwitch(context, x + W - 42, ry + 7, k, accent, alpha);
+                drawSwitch(context, sx + sw - 34, sy + 9, k, accent, a0);
             } else if (s.type() == Settings.Type.COLOR || s.type() == Settings.Type.PALETTE) {
                 boolean own = s.type() == Settings.Type.COLOR;
                 int shown = own ? Settings.color(selected.id()) : paletteColor(selected.id());
-                text(context, s.name(), x + 16, ry + 8, 0xFFFFFF, alpha);
-                Glass.fill(context, x + W - 112, ry + 4, 96, 17, 8.5f, Theme.overlay(), 0.14f * alpha);
-                Glass.fill(context, x + W - 108, ry + 6.5f, 12, 12, 6, shown, alpha);
-                centered(context, own ? s.format(value) : "Палитра", x + W - 96, 78, ry + 9, 0xFFFFFF, alpha);
+                text(context, label, sx + 8, sy + 4, 0xFFFFFF, a0);
+                Glass.fill(context, sx + 8, sy + 14, sw - 16, 14, 7, Theme.overlay(), 0.14f * a0);
+                Glass.fill(context, sx + 12, sy + 16, 10, 10, 5, shown, a0);
+                centered(context, own ? s.format(value) : "Палитра", sx + 24, sw - 40, sy + 17, 0xFFFFFF, a0);
             } else if (s.type() == Settings.Type.CHOICE) {
-                text(context, s.name(), x + 16, ry + 10, 0xFFFFFF, alpha);
-                Glass.fill(context, x + W - 112, ry + 5, 96, 17, 8.5f, accent, 0.45f * alpha);
-                centered(context, s.format(value), x + W - 112, 96, ry + 10, 0xFFFFFF, alpha);
+                text(context, label, sx + 8, sy + 4, 0xFFFFFF, a0);
+                Glass.fill(context, sx + 8, sy + 14, sw - 16, 14, 7, accent, 0.45f * a0);
+                centered(context, textRenderer.trimToWidth(s.format(value), sw - 24), sx + 8, sw - 16, sy + 17, 0xFFFFFF, a0);
             } else {
-                text(context, s.name(), x + 16, ry + 5, 0xFFFFFF, alpha);
+                text(context, textRenderer.trimToWidth(s.name(), sw - 60), sx + 8, sy + 4, 0xFFFFFF, a0);
                 String shown = s.format(value);
-                text(context, shown, x + W - 16 - textRenderer.getWidth(shown), ry + 5, 0xC4C8DA, alpha);
+                text(context, shown, sx + sw - 8 - textRenderer.getWidth(shown), sy + 4, 0xC4C8DA, a0);
                 float k = anim("set." + s.key(), (value - s.min()) / (s.max() - s.min()), 25);
-                int tw = W - 32;
-                Glass.fill(context, x + 16, ry + 18, tw, 4, 2, Theme.overlay(), 0.2f * alpha);
-                Glass.fill(context, x + 16, ry + 18, Math.max(4, tw * k), 4, 2, accent, alpha);
-                Glass.fill(context, x + 16 + tw * k - 4, ry + 16, 8, 8, 4, 0xFFFFFF, alpha);
+                int tw = sw - 16;
+                Glass.fill(context, sx + 8, sy + 19, tw, 4, 2, Theme.overlay(), 0.2f * a0);
+                Glass.fill(context, sx + 8, sy + 19, Math.max(4, tw * k), 4, 2, accent, a0);
+                Glass.fill(context, sx + 8 + tw * k - 4, sy + 17, 8, 8, 4, 0xFFFFFF, a0);
             }
         }
 
-        button(context, "Сбросить настройки функции", x, y, mouseX, mouseY, alpha, "resetFeature", showDetail);
+        boolean over = live && inside(mx, my, left() + RP_X + 8, top() + RP_Y + RP_H - 22, RP_W - 16, 16);
+        float hover = anim("resetFeature", over ? 1 : 0, 18);
+        Glass.fill(context, rx + 8, ry + RP_H - 22, RP_W - 16, 16, 8, Theme.overlay(), (0.11f + 0.11f * hover) * a0);
+        centered(context, "Сбросить настройки", rx + 8, RP_W - 16, ry + RP_H - 18, 0xFFFFFF, a0);
+    }
+
+    private static boolean isAction(String key) {
+        return key.equals("customSword.editor") || key.equals("customInventory.folder") || key.equals("keysFix.reset");
     }
 
     private static int paletteColor(String feature) {
@@ -593,7 +688,7 @@ public class MenuScreen extends Screen {
                 centered(context, names[i], bx, 146, y + 211, 0xFFFFFF, alpha);
             }
         } else {
-            centered(context, "Выбери оттенок или готовый цвет", x, W, y + 211, 0xC4C8DA, alpha);
+            centered(context, "Выбери оттенок или готовый цвет", x, 320, y + 211, 0xC4C8DA, alpha);
         }
     }
 
@@ -626,14 +721,14 @@ public class MenuScreen extends Screen {
     private void closePicker() {
         picker = null;
         pickerDrag = 0;
-        if (!showDetail) pageTime = 0;
+        pageTime = 0;
     }
 
     private void dragPicker(double mx, double my) {
-        float u = (float) (mx - left() - SV_X);
+        float u = (float) (mx - pickerX() - SV_X);
         if (pickerDrag == 1) {
             picker.saturation = Math.max(0, Math.min(1, u / (SV_W - 1)));
-            picker.value = 1 - Math.max(0, Math.min(1, (float) (my - top() - SV_Y) / (SV_H - 1)));
+            picker.value = 1 - Math.max(0, Math.min(1, (float) (my - pickerY() - SV_Y) / (SV_H - 1)));
         } else {
             picker.hue = Math.max(0, Math.min(1, u / (HUE_W - 1))) * 0.999f;
         }
@@ -674,7 +769,6 @@ public class MenuScreen extends Screen {
         return section == 1 ? models : shownPages.get(tab);
     }
 
-    /** Страница Models: те же переключатели, что и во вкладках Visual, только про модели. */
     private List<Toggle> buildModels() {
         List<Toggle> list = new ArrayList<>();
         for (String id : MODEL_IDS) {
@@ -700,12 +794,12 @@ public class MenuScreen extends Screen {
         return result;
     }
 
-    private int railX() {
-        return Math.max(2, left() - RAIL_W - 8);
-    }
-
-    private int railY() {
-        return top() + 27;
+    private void selectTab(int next) {
+        if (next == tab) return;
+        slideDir = next > tab ? 1 : -1;
+        tab = next;
+        pageTime = 0;
+        listPos = listScroll[idx()];
     }
 
     private void setSection(int next) {
@@ -716,64 +810,24 @@ public class MenuScreen extends Screen {
         listPos = listScroll[idx()];
     }
 
-    /** Боковая панель с двумя вкладками: Visual (все функции) и Models. */
-    private void renderRail(DrawContext context, int mouseX, int mouseY, float show) {
-        float alpha = show * (showDetail || picker != null ? 0.55f : 1f);
-        if (alpha < 0.02f) return;
-        int accent = c.accentColor();
-        int rx = railX();
-        int ry = railY();
-        int h = RAIL_BTN * 2 + 8;
-        Glass.panel(context, rx, ry, RAIL_W, h, 16, c.accentColor(), 0.08f * alpha);
-        Glass.fill(context, rx + 4, ry + 4 + sectionPos * RAIL_BTN, RAIL_W - 8, RAIL_BTN, 12, accent, 0.7f * alpha);
-        for (int i = 0; i < 2; i++) {
-            int by = ry + 4 + i * RAIL_BTN;
-            boolean over = !showDetail && picker == null && inside(mouseX, mouseY, rx + 4, by, RAIL_W - 8, RAIL_BTN);
-            float hover = anim("rail." + i, over ? 1 : 0, 18);
-            if (hover > 0.01f) Glass.fill(context, rx + 4, by, RAIL_W - 8, RAIL_BTN, 12, Theme.overlay(), 0.1f * hover * alpha);
-            int cx = rx + RAIL_W / 2;
-            if (i == 0) {
-                // Visual: кружок с зрачком
-                Glass.fill(context, cx - 9, by + 7, 18, 18, 9, 0xFFFFFF, 0.9f * alpha);
-                Glass.fill(context, cx - 4, by + 12, 8, 8, 4, 0x1B1E2B, 0.9f * alpha);
-            } else {
-                // Models: два кубика
-                Glass.fill(context, cx - 9, by + 11, 13, 13, 3, 0xFFFFFF, 0.9f * alpha);
-                Glass.fill(context, cx - 2, by + 6, 13, 13, 3, 0xFFFFFF, 0.55f * alpha);
-            }
-            centered(context, SECTIONS[i], rx + 2, RAIL_W - 4, by + 31, 0xFFFFFF, alpha);
-        }
-    }
-
-    private void selectTab(int next) {
-        if (next == tab) return;
-        slideDir = next > tab ? 1 : -1;
-        tab = next;
-        pageTime = 0;
-        listPos = listScroll[idx()];
-    }
-
     private void back() {
         waitingKey = false;
-        showDetail = false;
         slider = null;
-        slideDir = -1;
-        pageTime = 0;
     }
 
     private void moveSlider(double mx) {
-        float k = (float) Math.max(0, Math.min(1, (mx - left() - 16) / (W - 32)));
+        float k = (float) Math.max(0, Math.min(1, (mx - sliderX) / sliderW));
         float raw = slider.min() + k * (slider.max() - slider.min());
         float value = slider.min() + Math.round((raw - slider.min()) / slider.step()) * slider.step();
         Settings.set(slider.key(), Math.min(slider.max(), value));
     }
 
-    /** Картинку для инвентаря можно просто перетащить в окно меню. */
-    @Override
-    public void onFilesDropped(List<java.nio.file.Path> paths) {
-        if (paths.isEmpty() || client == null) return;
-        String message = CustomInventory.accept(paths.get(0));
-        if (client.inGameHud != null) client.inGameHud.setOverlayMessage(Text.literal(message), false);
+    private void select(Toggle t) {
+        selected = t;
+        scroll = 0;
+        scrollPos = 0;
+        settingsTime = 0;
+        waitingKey = false;
     }
 
     @Override
@@ -785,20 +839,19 @@ public class MenuScreen extends Screen {
             waitingKey = false;
             return true;
         }
+        if (picker != null) {
+            int px = pickerX();
+            int py = pickerY();
+            if (inside(mx, my, px, py, 320, 232)) clickPicker(mx, my, button, px, py);
+            else closePicker();
+            return true;
+        }
         int x = left();
         int y = top();
-        if (button == 0 && picker == null && !showDetail) {
-            for (int i = 0; i < 2; i++) {
-                if (inside(mx, my, railX() + 4, railY() + 4 + i * RAIL_BTN, RAIL_W - 8, RAIL_BTN)) {
-                    setSection(i);
-                    return true;
-                }
-            }
-        }
         if (inside(mx, my, x, y, W, H)) {
-            if (picker != null) clickPicker(mx, my, button, x, y);
-            else if (showDetail) clickDetail(mx, my, button, x, y);
-            else clickList(mx, my, button, x, y);
+            if (button == 0) clickChrome(mx, my, x, y);
+            clickFunctions(mx, my, button);
+            clickSettings(mx, my, button, x, y);
             return true;
         }
         if (button != 0) return false;
@@ -813,47 +866,64 @@ public class MenuScreen extends Screen {
         return false;
     }
 
-    private void clickList(double mx, double my, int button, int x, int y) {
-        int row = rowAt(mx, my);
-        if (row >= 0) {
-            Toggle toggle = page().get(row);
-            if (button == 0) {
-                toggle.flip().run();
-            } else if (button == 1) {
-                selected = toggle;
-                scroll = 0;
-                scrollPos = 0;
-                showDetail = true;
-            }
+    /** Шапка, боковая панель и вкладки категорий. */
+    private void clickChrome(double mx, double my, int x, int y) {
+        if (inside(mx, my, x + W - 34, y + 10, 22, 22)) {
+            close();
             return;
         }
-        if (button != 0) return;
         for (int i = 0; i < 2; i++) {
-            if (inside(mx, my, x + W - 12 - THEME_W * 2 + i * THEME_W, y + 7, THEME_W, 16)) {
-                c.lightTheme = i == 1;
+            if (inside(mx, my, x + W - 44 - THEME_W * 2 + i * THEME_W, y + 13, THEME_W, 16)) c.lightTheme = i == 1;
+            if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 34, SB_W - 12, 30)) setSection(i);
+        }
+        for (int i = 0; i <= Config.ACCENTS.length; i++) {
+            if (inside(mx, my, x + SB_X + 8 + (i % 5) * 18, y + SB_Y + 91 + (i / 5) * 18, 18, 18)) {
+                if (i < Config.ACCENTS.length) c.accent = i;
+                else openAccentPicker();
             }
         }
-        for (int i = 0; section == 0 && i < TABS.length; i++) {
-            if (inside(mx, my, x + 12 + i * TAB_W, y + 27, TAB_W, 18)) selectTab(i);
+        if (inside(mx, my, x + SB_X + 6, y + SB_Y + SB_H - 30, SB_W - 12, 22)) client.setScreen(new HudEditorScreen());
+        if (section == 0) {
+            for (int i = 0; i < TABS.length; i++) {
+                if (inside(mx, my, x + CT_X + 6 + i * TAB_W, y + CAT_Y + 6, TAB_W, 20)) selectTab(i);
+            }
         }
-        for (int i = 0; i < Config.ACCENTS.length; i++) {
-            if (inside(mx, my, x + 60 + i * 22, y + 183, 14, 16)) c.accent = i;
-        }
-        if (inside(mx, my, x + 60 + Config.ACCENTS.length * 22, y + 183, 70, 16)) openAccentPicker();
-        if (inside(mx, my, x + 12, y + 206, W - 24, 18)) client.setScreen(new HudEditorScreen());
     }
 
-    private void clickDetail(double mx, double my, int button, int x, int y) {
-        if (inside(mx, my, x + W - 150, y + 10, 100, 16)) {
+    private void clickFunctions(double mx, double my, int button) {
+        int i = tileAt(mx, my);
+        if (i < 0) return;
+        Toggle t = page().get(i);
+        if (button == 0) {
+            t.flip().run();
+        } else if (button == 1) {
+            select(t); // ПКМ открывает настройки справа
+        }
+    }
+
+    private void clickSettings(double mx, double my, int button, int x, int y) {
+        if (selected == null) return;
+        int rx = x + RP_X;
+        int ry = y + RP_Y;
+        if (!inside(mx, my, rx, ry, RP_W, RP_H)) return;
+        if (inside(mx, my, rx + 8, ry + 36, RP_W - 16, 16)) {
             if (button == 0) waitingKey = true;
             if (button == 1) Binds.remove(selected.id());
+            return;
+        }
+        if (button == 0 && inside(mx, my, rx + RP_W - 38, ry + 9, 26, 13)) {
+            selected.flip().run();
+            return;
+        }
+        if (button == 0 && inside(mx, my, rx + 8, ry + RP_H - 22, RP_W - 16, 16)) {
+            Settings.reset(selected.id());
             return;
         }
         List<Settings.Setting> list = Settings.of(selected.id());
         int end = Math.min(list.size(), scroll + VISIBLE);
         for (int i = scroll; i < end; i++) {
             Settings.Setting s = list.get(i);
-            if (!inside(mx, my, x + 8, y + 35 + (i - scroll) * SET_ROW, W - 16, SET_ROW - 3)) continue;
+            if (!inside(mx, my, rx + 6, ry + 62 + (i - scroll) * SET_ROW, RP_W - 14, SET_ROW - 3)) continue;
             if (button == 0 && (s.type() == Settings.Type.COLOR || s.type() == Settings.Type.PALETTE)) {
                 openFeaturePicker(s);
             } else if (s.type() == Settings.Type.CHOICE && (button == 0 || button == 1)) {
@@ -864,44 +934,44 @@ public class MenuScreen extends Screen {
                 if (s.key().equals("sounds.hit") || s.key().equals("sounds.crit")) {
                     Sounds.play(Settings.getInt(s.key()));
                 }
-            } else if (button == 1) {
-                back();
-            } else if (button == 0 && s.key().equals("customInventory.folder")) {
+            } else if (button != 0) {
+                return;
+            } else if (s.key().equals("keysFix.reset")) {
+                KeysFix.reset(client);
+            } else if (s.key().equals("customInventory.folder")) {
                 CustomInventory.openFolder();
-            } else if (button == 0 && s.key().equals("customSword.editor")) {
+            } else if (s.key().equals("customSword.editor")) {
                 // это кнопка, а не переключатель: открывает редактор меча и сразу выбирает «Нарисованный»
                 Settings.set("customSword.model", java.util.Arrays.asList(ModelList.SWORD_IDS).indexOf(ModelList.PAINT_ID));
                 client.setScreen(new SwordEditorScreen(this));
-            } else if (button == 0 && s.type() == Settings.Type.SWITCH) {
+            } else if (s.type() == Settings.Type.SWITCH) {
                 Settings.set(s.key(), Settings.on(s.key()) ? 0 : 1);
-            } else if (button == 0) {
+            } else {
                 slider = s;
+                sliderX = rx + 14;
+                sliderW = RP_W - 30;
                 moveSlider(mx);
             }
             return;
-        }
-        if (button == 1 || (button == 0 && inside(mx, my, x + 12, y + 9, 18, 18))) {
-            back();
-        } else if (button == 0 && inside(mx, my, x + W - 42, y + 11, 26, 13)) {
-            selected.flip().run();
-        } else if (button == 0 && inside(mx, my, x + 12, y + 206, W - 24, 18)) {
-            Settings.reset(selected.id());
         }
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         if (closing || waitingKey || picker != null || slider != null || vertical == 0) return false;
-        if (!showDetail) {
-            if (!inside(mx, my, left(), top(), W, H)) return false;
-            int last = Math.max(0, page().size() - 4);
-            listScroll[idx()] = Math.max(0, Math.min(last, listScroll[idx()] - (int) Math.signum(vertical)));
+        int dir = (int) Math.signum(vertical);
+        if (selected != null && inside(mx, my, left() + RP_X, top() + RP_Y, RP_W, RP_H)) {
+            int max = Math.max(0, Settings.of(selected.id()).size() - VISIBLE);
+            scroll = Math.max(0, Math.min(max, scroll - dir));
             return true;
         }
-        if (selected == null) return false;
-        int max = Math.max(0, Settings.of(selected.id()).size() - VISIBLE);
-        scroll = Math.max(0, Math.min(max, scroll - (int) Math.signum(vertical)));
-        return true;
+        if (inside(mx, my, left(), top(), W, H)) {
+            int rows = (page().size() + COLS - 1) / COLS;
+            int last = Math.max(0, rows - ROWS_VIS);
+            listScroll[idx()] = Math.max(0, Math.min(last, listScroll[idx()] - dir));
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -951,15 +1021,19 @@ public class MenuScreen extends Screen {
             closePicker();
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE && showDetail) {
-            back();
-            return true;
-        }
         if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {
             close(); // та же клавиша закрывает меню
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    /** Картинку для инвентаря можно просто перетащить в окно меню. */
+    @Override
+    public void onFilesDropped(List<java.nio.file.Path> paths) {
+        if (paths.isEmpty() || client == null) return;
+        String message = CustomInventory.accept(paths.get(0));
+        if (client.inGameHud != null) client.inGameHud.setOverlayMessage(Text.literal(message), false);
     }
 
     /** Меню плавно собирается обратно в плашку и только потом закрывается. */
