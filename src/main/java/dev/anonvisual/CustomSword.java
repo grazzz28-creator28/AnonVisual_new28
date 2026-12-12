@@ -32,6 +32,8 @@ public final class CustomSword {
     }
 
     private static int pick(Object player) {
+        int knife = Cosmetics.knifeIndex(player);
+        if (knife >= 0) return knife; // нож из Cosmetics важнее меча из CustomSword
         if (!Extras.on("customSword")) return -1;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (player != mc.player && Settings.getInt("customSword.who") != 1) return -1;
@@ -84,7 +86,7 @@ public final class CustomSword {
     public static boolean draw(int index, MatrixStack m, VertexConsumerProvider vcp, int light) {
         String id = ModelList.swordId(index);
         if (id == null) return false;
-        float size = Settings.get("customSword.size");
+        float size = id.startsWith("knife_") ? Settings.get("knives.size") : Settings.get("customSword.size");
         if (id.equals(ModelList.PAINT_ID)) {
             // меч, нарисованный игроком: рисунок вытянут в объём, как плоские предметы в игре
             m.push();

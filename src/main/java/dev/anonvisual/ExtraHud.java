@@ -66,9 +66,37 @@ public final class ExtraHud {
             Hud.label(context, "xp", text);
         });
         block(context, "supplies", () -> supplies(context, mc));
+        block(context, "betterNear", () -> betterNear(context, mc));
         Qol.hud(context, mc);
         Utility.hud(context, mc);
         block(context, "reach", () -> CombatHud.reach(context));
+    }
+
+    private static void betterNear(DrawContext context, MinecraftClient mc) {
+        int[] p = AnonVisual.config.position("betterNear");
+        double radius = Settings.get("betterNear.radius");
+        int limit = Math.max(1, Math.round(Settings.get("betterNear.limit")));
+        boolean health = Settings.on("betterNear.health");
+        java.util.List<net.minecraft.entity.player.PlayerEntity> list = new java.util.ArrayList<>();
+        for (net.minecraft.entity.player.PlayerEntity other : mc.world.getPlayers()) {
+            if (other == mc.player || other.isSpectator() || other.isInvisible()) continue;
+            if (other.distanceTo(mc.player) <= radius) list.add(other);
+        }
+        list.sort(java.util.Comparator.comparingDouble(o -> o.distanceTo(mc.player)));
+        int rows = Math.min(limit, list.size());
+        String title = "Рядом: " + list.size();
+        int w = mc.textRenderer.getWidth(title);
+        String[] lines = new String[rows];
+        for (int i = 0; i < rows; i++) {
+            net.minecraft.entity.player.PlayerEntity o = list.get(i);
+            String s = o.getName().getString() + "  " + Math.round(o.distanceTo(mc.player)) + "м";
+            if (health) s += "  " + Math.round(o.getHealth() / 2f * 10f) / 10f + "\u2665";
+            lines[i] = s;
+            w = Math.max(w, mc.textRenderer.getWidth(s));
+        }
+        Hud.panel(context, "betterNear", p[0], p[1], w + 12, 14 + rows * 11);
+        Hud.text(context, "betterNear", title, p[0] + 6, p[1] + 5);
+        for (int i = 0; i < rows; i++) Hud.text(context, "betterNear", lines[i], p[0] + 6, p[1] + 16 + i * 11);
     }
 
     private static void supplies(DrawContext context, MinecraftClient mc) {

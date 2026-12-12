@@ -1,0 +1,26 @@
+tex 128 128
+part body - 0 0 0 0 0 0
+part whFL - -8 21.5 -8 0 0 0
+part whFR - 8 21.5 -8 0 0 0
+part whRL - -8 21.5 8 0 0 0
+part whRR - 8 21.5 8 0 0 0
+box body 0 0 -6.5 17 -13 13 5 9 0
+box body 44 0 -6.5 17 4 13 5 9 0
+box body 88 0 -6.5 18 -4 1 4 8 0
+box body 106 0 5.5 18 -4 1 4 8 0
+box body 0 14 -6 22 -4 12 1 8 0
+box body 40 14 -6 11 -5 12 6 1 0
+box body 66 14 -6.5 11 -5 1 6 1 0
+box body 70 14 5.5 11 -5 1 6 1 0
+box body 74 14 -3.5 10 2.6 7 7 1 0
+box body 90 14 -2 7 -5 4 4 1 0
+box body 100 14 -5.5 18 -13.5 3 2 1 0
+box body 108 14 2.5 18 -13.5 3 2 1 0
+box body 116 14 -5.5 18 13 3 2 1 0
+box body 0 23 2.5 18 13 3 2 1 0
+box body 8 23 -6 20 -14 12 2 1 0
+box body 34 23 -6 20 13 12 2 1 0
+box whFL 60 23 -1 -2.5 -2.5 2 5 5 0
+box whFR 74 23 -1 -2.5 -2.5 2 5 5 0
+box whRL 88 23 -1 -2.5 -2.5 2 5 5 0
+box whRR 102 23 -1 -2.5 -2.5 2 5 5 0

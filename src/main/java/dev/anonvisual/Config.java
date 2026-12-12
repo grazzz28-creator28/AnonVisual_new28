@@ -62,6 +62,7 @@ public class Config {
     public List<Waypoint> waypoints = new ArrayList<>();
     // команда или сообщение для функции Auto Command
     public String autoCommand = "";
+    public java.util.List<String> friends = new java.util.ArrayList<>();
     public int accent = 0;
     // цвета, выбранные в палитре
     public int customAccent = 0x8B7CFF;
@@ -113,6 +114,7 @@ public class Config {
             case "light" -> new int[]{110, 94};
             case "server" -> new int[]{110, 116};
             case "xp" -> new int[]{110, 138};
+            case "betterNear" -> new int[]{110, 190};
             case "supplies" -> new int[]{110, 160};
             case "cooldowns" -> new int[]{290, 40};
             case "reach" -> new int[]{220, 128};

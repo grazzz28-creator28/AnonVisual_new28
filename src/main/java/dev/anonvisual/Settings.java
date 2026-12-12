@@ -95,6 +95,7 @@ public final class Settings {
                 slider("offRotZ", "Вторая: поворот Z", -180, 180, 5, 0));
 
         hud("supplies", toggle("empty", "Показывать нулевые", false));
+        hud("betterNear", slider("radius", "Радиус, блоков", 8, 128, 4, 48), slider("limit", "Строк в списке", 1, 10, 1, 5), toggle("health", "Показывать здоровье", true));
         hud("memory", toggle("percent", "Только проценты", false));
         hud("biome", toggle("title", "Слово «Биом»", true));
         hud("gameTime", toggle("day", "Номер дня", true));
@@ -163,6 +164,14 @@ public final class Settings {
                 choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
                 slider("size", "Размер модели", 0.4f, 2.5f, 0.05f, 1f),
                 toggle("editor", "Нарисовать свой меч", false));
+        add("capes", choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
+                slider("swing", "Развевание", 0f, 2f, 0.1f, 1f));
+        add("knives", choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
+                slider("size", "Размер ножа", 0.5f, 2f, 0.05f, 1f));
+        add("cars", choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
+                toggle("spin", "Колёса крутятся", true));
+        add("emotes", slider("duration", "Длительность, с", 2f, 15f, 1f, 5f),
+                toggle("stop", "Прерывать при движении", true));
         add("keysFix", toggle("reset", "Сбросить клавиши игры", false));
         add("customInventory", choice("style", "Стиль", 0, "Ликвид гласс", "Цвет", "Картинка"),
                 color(),
@@ -242,6 +251,8 @@ public final class Settings {
 
         add("freeLook", choice("mode", "Клавиша", 0, "Удерживать", "Переключать"),
                 choice("view", "Вид камеры", 0, "Сзади", "Как есть"));
+        add("friend", toggle("edit", "Список друзей", false), toggle("tag", "Буква F у ника", true),
+                choice("color", "Цвет буквы F", 0, "Зелёный", "Золотой", "Голубой", "Розовый"));
         add("autoCommand", toggle("edit", "Команда", false),
                 choice("mode", "Когда вводить", 0, "При входе", "По таймеру", "Вход и таймер"),
                 slider("delay", "Задержка после входа, с", 1, 30, 1, 3),
@@ -252,6 +263,11 @@ public final class Settings {
                 palette("custom", "Свой цвет меню"),
                 slider("size", "Размер меню", 0.85f, 1.1f, 0.05f, 1f),
                 slider("veil", "Затемнение фона", 0f, 1f, 0.05f, 0.72f),
+                choice("tileFill", "Заливка функций", 0, "Нет", "Тёмная", "Акцент", "Фиолет", "Синий", "Розовый",
+                        "Зелёный", "Золотой", "Красный"),
+                slider("tileAlpha", "Яркость заливки", 0.05f, 0.9f, 0.05f, 0.35f),
+                choice("tileOn", "Цвет включённых", 0, "Акцент", "Фиолет", "Синий", "Розовый", "Зелёный", "Золотой",
+                        "Красный", "Белый"),
                 slider("opacity", "Плотность карточек", 0.3f, 1f, 0.05f, 0.84f),
                 slider("round", "Скругление", 0.3f, 1.6f, 0.1f, 1f),
                 toggle("border", "Обводка карточек", true));
@@ -398,6 +414,11 @@ public final class Settings {
     }
 
     public static List<Setting> of(String feature) {
+        // плитки Cosmetics (cape_0, knife_2, car_1, emote_3) делят настройки своей категории
+        if (feature.startsWith("cape_")) feature = "capes";
+        else if (feature.startsWith("knife_")) feature = "knives";
+        else if (feature.startsWith("car_")) feature = "cars";
+        else if (feature.startsWith("emote_")) feature = "emotes";
         return BY_FEATURE.getOrDefault(feature, List.of());
     }
 

@@ -37,6 +37,8 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
                 CustomModels.render(state, matrices, vertexConsumers, light, state.limbFrequency, state.limbAmplitudeMultiplier);
             }
         });
+        this.addFeature(new dev.anonvisual.CosmeticsLayer(
+                (FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel>) (Object) this));
         this.addFeature(new dev.anonvisual.SwordLayer(
                 (FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel>) (Object) this));
     }
@@ -45,6 +47,8 @@ public abstract class PlayerEntityRendererMixin extends LivingEntityRenderer<Abs
             at = @At("RETURN"), require = 0)
     private void anonvisual$mark(AbstractClientPlayerEntity player, PlayerEntityRenderState state, float tickDelta, CallbackInfo ci) {
         CustomModels.mark(player, state);
+        dev.anonvisual.Friends.tag(player, state);
+        dev.anonvisual.Cosmetics.mark(player, state);
         dev.anonvisual.CustomSword.mark(player, state);
     }
 }

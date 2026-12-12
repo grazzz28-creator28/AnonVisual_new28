@@ -36,7 +36,9 @@ public final class Names {
             Map.entry("waypoints", "Waypoints"), Map.entry("ambient", "Atmosphere"),
             Map.entry("chinaHat", "Hat"), Map.entry("wings", "Wings"), Map.entry("pet", "Companion"),
             Map.entry("cinema", "Cinema Mode"), Map.entry("colorFilter", "Color Filter"),
-            Map.entry("damageFlash", "Damage Flash"), Map.entry("swordShow", "Sword Show"), Map.entry("customMenu", "CustomMenu"), Map.entry("autoCommand", "Auto Command"), Map.entry("freeLook", "Free Look"));
+            Map.entry("damageFlash", "Damage Flash"), Map.entry("swordShow", "Sword Show"), Map.entry("customMenu", "CustomMenu"), Map.entry("friend", "Friend"),
+            Map.entry("betterNear", "Better Near"),
+            Map.entry("autoCommand", "Auto Command"), Map.entry("freeLook", "Free Look"));
 
     private Names() {}
 

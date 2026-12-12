@@ -33,14 +33,14 @@ public class MenuScreen extends Screen {
     private static final int COLS = 3, TILE_H = 70, TILE_GAP = 6;
     private static int TILE_W = 90, ROWS_VIS = 3, TAB_W = 31;
     // прокрутка каждой вкладки запоминается до выхода из игры
-    private static final int[] listScroll = new int[11]; // 9 вкладок Visual, страницы Models и CustomMenu
+    private static final int[] listScroll = new int[16]; // 9 вкладок Visual, страницы Models и CustomMenu
     private static final int SET_ROW = 34;
     private static final int VISIBLE = 6;
     private static final int THEME_W = 50;
     private static final String[] TABS = {"HUD", "Инфо", "Ввод", "Бой", "Мир", "Экран", "Небо", "Цели", "UI"};
     private static int tab = 0; // вкладка запоминается до выхода из игры
     private static int section = 0; // боковая вкладка: 0 Visual, 1 Models, 2 CustomMenu
-    private static final String[] SECTIONS = {"Главная", "Models", "CustomMenu"};
+    private static final String[] SECTIONS = {"Главная", "Models", "CustomMenu", "Friend", "Cosmetics"};
     // функции с 3D-моделями: они же остались и в своих вкладках Visual
     private static final String[] MODEL_IDS = {"customModels", "customSword", "chinaHat", "wings"};
 
@@ -131,6 +131,12 @@ public class MenuScreen extends Screen {
             "Цвет, размер и вид самого меню", () -> true, () -> select(this.customMenu.get(0))));
     /** Вкладки Visual без функций, которые живут на странице Models. */
     private final List<List<Toggle>> shownPages = withoutModels();
+    private final List<Toggle> friend = List.of(new Toggle("friend", "Friend",
+            "Ники друзей: рядом с ником в игре стоит буква F", () -> true, () -> select(this.friend.get(0))));
+    private static final String[] COS_TABS = {"Плащи", "Ножи", "Машины", "Эмоции"};
+    private static int cosTab = 0;
+    private float cosPos = cosTab;
+    private final List<List<Toggle>> cosmetics = buildCosmetics();
     private float sectionPos = section;
     private long last = System.nanoTime();
     private float dt;
@@ -202,6 +208,11 @@ public class MenuScreen extends Screen {
                 if (t.id().equals(id)) return t;
             }
         }
+        for (List<Toggle> page : catalog.cosmetics) {
+            for (Toggle t : page) {
+                if (t.id().equals(id)) return t;
+            }
+        }
         return null;
     }
 
@@ -251,6 +262,8 @@ public class MenuScreen extends Screen {
     protected void init() {
         layout();
         if (section == 2 && selected == null) select(customMenu.get(0));
+        if (section == 3 && selected == null) select(friend.get(0));
+        if (section == 4 && selected == null) select(cosmetics.get(cosTab).get(0));
     }
 
     private int left() {
@@ -286,11 +299,16 @@ public class MenuScreen extends Screen {
         if (a < 8) return; // почти прозрачный текст Minecraft рисует непрозрачным
         // базовые цвета меню подстраиваются под тему
         int themed = rgb == 0xFFFFFF ? Theme.text() : rgb == 0xC4C8DA ? Theme.subText() : rgb;
-        context.drawText(textRenderer, s, x, y, a << 24 | themed, false);
+        context.drawText(textRenderer, ui(s), x, y, a << 24 | themed, false);
     }
 
     private static final net.minecraft.text.Style UI_STYLE = net.minecraft.text.Style.EMPTY
             .withFont(net.minecraft.util.Identifier.of("anonvisual", "ui"));
+
+    /** Ширина строки фирменным шрифтом. */
+    private int fw(String s) {
+        return textRenderer.getWidth(ui(s));
+    }
 
     private Text ui(String s) {
         return Text.literal(s).setStyle(UI_STYLE);
@@ -323,7 +341,7 @@ public class MenuScreen extends Screen {
     }
 
     private void centered(DrawContext context, String s, int x, int w, int y, int rgb, float alpha) {
-        text(context, s, x + (w - textRenderer.getWidth(s)) / 2, y, rgb, alpha);
+        text(context, s, x + (w - fw(s)) / 2, y, rgb, alpha);
     }
 
     private void drawSwitch(DrawContext context, int x, int y, float on, int accent, float alpha) {
@@ -388,6 +406,7 @@ public class MenuScreen extends Screen {
         pageTime += dt;
         tabPos = approach(tabPos, tab, 18);
         sectionPos = approach(sectionPos, section, 18);
+        cosPos = approach(cosPos, cosTab, 18);
         settingsTime += dt;
 
         int x = left();
@@ -503,10 +522,10 @@ public class MenuScreen extends Screen {
         if (query.isEmpty() && !searchFocus) {
             text(context, "Поиск функций", sx + 28, y + 26, 0xC4C8DA, alpha);
         } else {
-            String shown = textRenderer.trimToWidth(query, SEARCH_W - 44);
+            String shown = fit(query, SEARCH_W - 44);
             text(context, shown, sx + 28, y + 26, 0xFFFFFF, alpha);
             if (searchFocus && System.currentTimeMillis() / 500 % 2 == 0) {
-                Glass.fill(context, sx + 28 + textRenderer.getWidth(shown), y + 24, 1, 11, 0.5f, 0xFFFFFF, alpha);
+                Glass.fill(context, sx + 28 + fw(shown), y + 24, 1, 11, 0.5f, 0xFFFFFF, alpha);
             }
             if (!query.isEmpty()) {
                 centered(context, "x", sx + SEARCH_W - 20, 14, y + 26, 0xC4C8DA, alpha);
@@ -541,13 +560,13 @@ public class MenuScreen extends Screen {
         int sx = x + SB_X;
         int sy = y + SB_Y;
         card(context, sx, sy, SB_W, SB_H, 14, alpha, 0f);
-        Glass.fill(context, sx + 4, sy + 4 + sectionPos * 34, SB_W - 8, 34, 11, 0xFFFFFF, 0.55f * alpha);
-        Glass.fill(context, sx + 5, sy + 5 + sectionPos * 34, SB_W - 10, 32, 10, accent, 0.9f * alpha);
-        for (int i = 0; i < 3; i++) {
-            int by = sy + 6 + i * 34;
-            boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 34, SB_W - 12, 30);
+        Glass.fill(context, sx + 4, sy + 4 + sectionPos * 30, SB_W - 8, 30, 11, 0xFFFFFF, 0.55f * alpha);
+        Glass.fill(context, sx + 5, sy + 5 + sectionPos * 30, SB_W - 10, 28, 10, accent, 0.9f * alpha);
+        for (int i = 0; i < 5; i++) {
+            int by = sy + 6 + i * 30;
+            boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 30, SB_W - 12, 28);
             float hover = anim("side." + i, over ? 1 : 0, 18);
-            if (hover > 0.01f) Glass.fill(context, sx + 6, by, SB_W - 12, 30, 10, Theme.overlay(), 0.1f * hover * alpha);
+            if (hover > 0.01f) Glass.fill(context, sx + 6, by, SB_W - 12, 28, 10, Theme.overlay(), 0.1f * hover * alpha);
             int ix = sx + 14;
             if (i == 0) {
                 Glass.fill(context, ix, by + 7, 16, 16, 8, 0xFFFFFF, 0.9f * alpha);
@@ -555,6 +574,13 @@ public class MenuScreen extends Screen {
             } else if (i == 1) {
                 Glass.fill(context, ix, by + 10, 11, 11, 3, 0xFFFFFF, 0.9f * alpha);
                 Glass.fill(context, ix + 5, by + 6, 11, 11, 3, 0xFFFFFF, 0.55f * alpha);
+            } else if (i == 4) {
+                Glass.fill(context, ix + 3, by + 6, 10, 10, 3, 0xFFFFFF, 0.9f * alpha);
+                Glass.fill(context, ix + 7, by + 3, 2, 16, 1, 0xFFFFFF, 0.6f * alpha);
+                Glass.fill(context, ix, by + 9, 16, 2, 1, 0xFFFFFF, 0.6f * alpha);
+            } else if (i == 3) {
+                Glass.fill(context, ix + 4, by + 5, 8, 8, 4, 0xFFFFFF, 0.9f * alpha);
+                Glass.fill(context, ix + 1, by + 14, 14, 8, 4, 0xFFFFFF, 0.9f * alpha);
             } else {
                 // три ползунка
                 for (int k = 0; k < 3; k++) {
@@ -565,14 +591,13 @@ public class MenuScreen extends Screen {
             ftext(context, SECTIONS[i], sx + 38, by + 11, 0xFFFFFF, alpha);
         }
 
-        text(context, "Цвет оформления", sx + 10, sy + 114, 0xC4C8DA, alpha);
+        text(context, "Цвет оформления", sx + 10, sy + 160, 0xC4C8DA, alpha);
         float ring = anim("accent", c.accent, 18);
-        int ringRow = (int) ring / 5;
-        float fx = sx + 8 + (ring - ringRow * 5) * 18;
-        Glass.fill(context, fx, sy + 125 + ringRow * 18, 18, 18, 9, Theme.overlay(), 0.9f * alpha);
+        float fx = sx + 8 + ring * 16;
+        Glass.fill(context, fx, sy + 171, 16, 16, 8, Theme.overlay(), 0.9f * alpha);
         for (int i = 0; i <= Config.ACCENTS.length; i++) {
-            int dx = sx + 10 + (i % 5) * 18;
-            int dy = sy + 127 + (i / 5) * 18;
+            int dx = sx + 9 + i * 16;
+            int dy = sy + 172;
             if (i < Config.ACCENTS.length) {
                 Glass.fill(context, dx, dy, 14, 14, 7, Config.ACCENTS[i], alpha);
             } else {
@@ -587,7 +612,7 @@ public class MenuScreen extends Screen {
         Glass.fill(context, sx + 6, py, SB_W - 12, 30, 10, Theme.overlay(), 0.1f * alpha);
         Glass.fill(context, sx + 11, py + 5, 20, 20, 10, accent, 0.8f * alpha);
         centered(context, name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(), sx + 11, 20, py + 11, 0xFFFFFF, alpha);
-        text(context, textRenderer.trimToWidth(name, SB_W - 50), sx + 36, py + 6, 0xFFFFFF, alpha);
+        text(context, fit(name, SB_W - 50), sx + 36, py + 6, 0xFFFFFF, alpha);
         boolean inGame = client != null && client.world != null;
         Glass.fill(context, sx + 36, py + 19, 5, 5, 2.5f, inGame ? 0x4CE08A : 0x9AA0B8, alpha);
         text(context, inGame ? "В игре" : "В меню", sx + 45, py + 17, 0xC4C8DA, alpha);
@@ -605,9 +630,17 @@ public class MenuScreen extends Screen {
         card(context, px, py, CT_W, CAT_H, 14, alpha, 0f);
         cubeIcon(context, px + 12, py + 7, 12, accent, alpha);
         ftext(context, "Категории", px + 30, py + 9, 0xFFFFFF, alpha);
+        if (section == 4) {
+            int cw = (CT_W - 12) / COS_TABS.length;
+            Glass.fill(context, px + 6 + cosPos * cw, py + 24, cw, 20, 10, accent, 0.9f * alpha);
+            for (int i = 0; i < COS_TABS.length; i++) {
+                fcentered(context, COS_TABS[i], px + 6 + i * cw, cw, py + 30, 0xFFFFFF, alpha);
+            }
+            return;
+        }
         if (section >= 1) {
             Glass.fill(context, px + 6, py + 24, CT_W - 12, 20, 10, accent, 0.75f * alpha);
-            centered(context, section == 1 ? "Models: 3D-модели" : "CustomMenu: вид меню", px, CT_W, py + 30, 0xFFFFFF, alpha);
+            centered(context, section == 1 ? "Models: 3D-модели" : section == 3 ? "Friend: друзья" : section == 4 ? "Cosmetics" : "CustomMenu: вид меню", px, CT_W, py + 30, 0xFFFFFF, alpha);
             return;
         }
         float travel = Math.min(1, Math.abs(tab - tabPos));
@@ -645,8 +678,8 @@ public class MenuScreen extends Screen {
         List<Toggle> list = page();
         int hovered = live ? tileAt(mx, my) : -1;
         String hint = hovered >= 0 ? list.get(hovered).info() : "ЛКМ: вкл/выкл   ПКМ: настройки";
-        hint = textRenderer.trimToWidth(hint, CT_W - 150);
-        text(context, hint, px + CT_W - 10 - textRenderer.getWidth(hint), py + 9, 0xC4C8DA, alpha);
+        hint = fit(hint, CT_W - 150);
+        text(context, hint, px + CT_W - 10 - fw(hint), py + 9, 0xC4C8DA, alpha);
 
         listPos = approach(listPos, listScroll[idx()], 18);
         int first = Math.max(0, (int) Math.floor(listPos));
@@ -666,7 +699,15 @@ public class MenuScreen extends Screen {
             boolean chosen = selected != null && selected.id().equals(t.id());
 
             card(context, tx, ty, TILE_W, TILE_H, 12, a, Math.max(on, hover * 0.5f));
-            if (on > 0.01f) Glass.fill(context, tx + 1, ty + 1, TILE_W - 2, TILE_H - 2, 11, accent, 0.18f * on * a);
+            int fillIdx = Settings.getInt("customMenu.tileFill");
+            if (fillIdx > 0) {
+                Glass.fill(context, tx + 1, ty + 1, TILE_W - 2, TILE_H - 2, 11, fillColor(fillIdx, accent),
+                        Settings.get("customMenu.tileAlpha") * a);
+            }
+            if (on > 0.01f) {
+                int onColor = fillColor(Settings.getInt("customMenu.tileOn") == 0 ? 2 : Settings.getInt("customMenu.tileOn") + 2, accent);
+                Glass.fill(context, tx + 1, ty + 1, TILE_W - 2, TILE_H - 2, 11, onColor, 0.18f * on * a);
+            }
             if (chosen) {
                 Glass.fill(context, tx, ty + TILE_H - 3, TILE_W, 3, 1.5f, accent, a);
             }
@@ -675,7 +716,7 @@ public class MenuScreen extends Screen {
             fcentered(context, name, tx, TILE_W, ty + 8 - Math.round(hover * 1.5f), on > 0.5f ? accent : 0xFFFFFF, a);
             int line = 0;
             for (String part : wrap(t.info(), (TILE_W - 12) / 0.7f, 3)) {
-                float pw = textRenderer.getWidth(part) * 0.7f;
+                float pw = fw(part) * 0.7f;
                 bigText(context, part, Math.round(tx + (TILE_W - pw) / 2f), ty + 24 + line * 9, 0.7f, 0xB4B9D0, a);
                 line++;
             }
@@ -711,7 +752,7 @@ public class MenuScreen extends Screen {
         }
         float a0 = alpha * easeOut(settingsTime / 0.22f);
         ftext(context, fit(selected.name(), RP_W - 60), rx + 12, ry + 10, 0xFFFFFF, a0);
-        text(context, textRenderer.trimToWidth(selected.info(), RP_W - 20), rx + 12, ry + 22, 0xC4C8DA, a0);
+        text(context, fit(selected.info(), RP_W - 20), rx + 12, ry + 22, 0xC4C8DA, a0);
         float on = anim("on." + selected.id(), selected.get().getAsBoolean() ? 1 : 0, 16);
         drawSwitch(context, rx + RP_W - 38, ry + 9, on, accent, a0);
 
@@ -722,7 +763,7 @@ public class MenuScreen extends Screen {
         Glass.fill(context, rx + 8, ry + 36, RP_W - 16, 16, 8, waitingKey ? accent : Theme.overlay(), glow * a0);
         String keyText = waitingKey ? "Нажми клавишу..." : Binds.has(selected.id())
                 ? "Клавиша: " + Binds.label(selected.id()) : "Назначить клавишу";
-        centered(context, textRenderer.trimToWidth(keyText, RP_W - 24), rx + 8, RP_W - 16, ry + 40, 0xFFFFFF, a0);
+        centered(context, fit(keyText, RP_W - 24), rx + 8, RP_W - 16, ry + 40, 0xFFFFFF, a0);
         Glass.fill(context, rx + 10, ry + 57, RP_W - 20, 1, 0.5f, Theme.overlay(), 0.18f * a0);
 
         List<Settings.Setting> list = Settings.of(selected.id());
@@ -743,7 +784,7 @@ public class MenuScreen extends Screen {
             int sw = RP_W - 14;
             float value = Settings.get(s.key());
             Glass.fill(context, sx, sy, sw, SET_ROW - 3, 9, Theme.overlay(), 0.07f * a0);
-            String label = textRenderer.trimToWidth(s.name(), sw - 50);
+            String label = fit(s.name(), sw - 50);
 
             if (isAction(s.key())) {
                 text(context, label, sx + 8, sy + 11, 0xFFFFFF, a0);
@@ -751,9 +792,9 @@ public class MenuScreen extends Screen {
                         : s.key().equals("autoCommand.send") ? "Отправить >" : "Открыть >";
                 if (s.key().equals("autoCommand.edit")) {
                     String cmd = c.autoCommand == null || c.autoCommand.isEmpty() ? "не задана" : c.autoCommand;
-                    go = textRenderer.trimToWidth(cmd, sw - 24 - textRenderer.getWidth(label)) + " >";
+                    go = fit(cmd, sw - 24 - fw(label)) + " >";
                 }
-                text(context, go, sx + sw - 8 - textRenderer.getWidth(go), sy + 11, accent, a0);
+                text(context, go, sx + sw - 8 - fw(go), sy + 11, accent, a0);
             } else if (s.type() == Settings.Type.SWITCH) {
                 text(context, label, sx + 8, sy + 11, 0xFFFFFF, a0);
                 float k = anim("set." + s.key(), value, 16);
@@ -768,11 +809,11 @@ public class MenuScreen extends Screen {
             } else if (s.type() == Settings.Type.CHOICE) {
                 text(context, label, sx + 8, sy + 4, 0xFFFFFF, a0);
                 Glass.fill(context, sx + 8, sy + 14, sw - 16, 14, 7, accent, 0.45f * a0);
-                centered(context, textRenderer.trimToWidth(s.format(value), sw - 24), sx + 8, sw - 16, sy + 17, 0xFFFFFF, a0);
+                centered(context, fit(s.format(value), sw - 24), sx + 8, sw - 16, sy + 17, 0xFFFFFF, a0);
             } else {
-                text(context, textRenderer.trimToWidth(s.name(), sw - 60), sx + 8, sy + 4, 0xFFFFFF, a0);
+                text(context, fit(s.name(), sw - 60), sx + 8, sy + 4, 0xFFFFFF, a0);
                 String shown = s.format(value);
-                text(context, shown, sx + sw - 8 - textRenderer.getWidth(shown), sy + 4, 0xC4C8DA, a0);
+                text(context, shown, sx + sw - 8 - fw(shown), sy + 4, 0xC4C8DA, a0);
                 float k = anim("set." + s.key(), (value - s.min()) / (s.max() - s.min()), 25);
                 int tw = sw - 16;
                 Glass.fill(context, sx + 8, sy + 19, tw, 4, 2, Theme.overlay(), 0.2f * a0);
@@ -789,7 +830,7 @@ public class MenuScreen extends Screen {
 
     private static boolean isAction(String key) {
         return key.equals("customSword.editor") || key.equals("customInventory.folder") || key.equals("keysFix.reset")
-                || key.equals("autoCommand.edit") || key.equals("autoCommand.send");
+                || key.equals("friend.edit") || key.equals("autoCommand.edit") || key.equals("autoCommand.send");
     }
 
     private static int paletteColor(String feature) {
@@ -811,6 +852,21 @@ public class MenuScreen extends Screen {
             case 4 -> 0x15151B;
             case 5 -> Theme.mix(0x000000, c.customColors.getOrDefault("customMenu", 0x6A3CD0), 0.28f);
             default -> 0x120A30;
+        };
+    }
+
+    /** Цвета заливки плиток: 1 тёмная, 2 акцент, 3.. цветные. */
+    private static int fillColor(int idx, int accent) {
+        return switch (idx) {
+            case 1 -> 0x08060F;
+            case 2 -> accent;
+            case 3 -> 0x6A3CD0;
+            case 4 -> 0x2F6BFF;
+            case 5 -> 0xFF4FA3;
+            case 6 -> 0x2FD08A;
+            case 7 -> 0xFFB347;
+            case 8 -> 0xFF4D5E;
+            default -> 0xFFFFFF;
         };
     }
 
@@ -940,12 +996,12 @@ public class MenuScreen extends Screen {
     }
 
     private int idx() {
-        return section == 1 ? 9 : section == 2 ? 10 : tab;
+        return section == 1 ? 9 : section == 2 ? 10 : section == 3 ? 11 : section == 4 ? 12 + cosTab : tab;
     }
 
     private List<Toggle> page() {
         if (!query.isEmpty()) return searchResults();
-        return section == 1 ? models : section == 2 ? customMenu : shownPages.get(tab);
+        return section == 1 ? models : section == 2 ? customMenu : section == 3 ? friend : section == 4 ? cosmetics.get(cosTab) : shownPages.get(tab);
     }
 
     /** Разбивает пояснение на строки по ширине, лишнее заменяет многоточием. */
@@ -955,7 +1011,7 @@ public class MenuScreen extends Screen {
         String[] words = text.split(" ");
         for (int i = 0; i < words.length; i++) {
             String next = cur.length() == 0 ? words[i] : cur + " " + words[i];
-            if (textRenderer.getWidth(next) <= width || cur.length() == 0) {
+            if (fw(next) <= width || cur.length() == 0) {
                 cur = new StringBuilder(next);
             } else {
                 lines.add(cur.toString());
@@ -967,7 +1023,7 @@ public class MenuScreen extends Screen {
         if (lines.size() == maxLines) {
             String last = lines.get(maxLines - 1);
             boolean cut = !String.join(" ", lines).equals(text);
-            if (cut) lines.set(maxLines - 1, textRenderer.trimToWidth(last, (int) width - 6) + "…");
+            if (cut) lines.set(maxLines - 1, fit(last, (int) width - 6) + "…");
         }
         return lines;
     }
@@ -980,6 +1036,12 @@ public class MenuScreen extends Screen {
                 if (t.name().toLowerCase(java.util.Locale.ROOT).contains(q)
                         || t.info().toLowerCase(java.util.Locale.ROOT).contains(q)
                         || t.id().toLowerCase(java.util.Locale.ROOT).contains(q)) found.add(t);
+            }
+        }
+        for (List<Toggle> list : cosmetics) {
+            for (Toggle t : list) {
+                if (t.name().toLowerCase(java.util.Locale.ROOT).contains(q)
+                        || t.info().toLowerCase(java.util.Locale.ROOT).contains(q)) found.add(t);
             }
         }
         for (Toggle t : models) {
@@ -1017,6 +1079,34 @@ public class MenuScreen extends Screen {
         return list;
     }
 
+    private static List<Toggle> cosTiles(String key, String idPrefix, String cat, String[] names, String[] infos) {
+        List<Toggle> list = new ArrayList<>();
+        for (int k = 0; k < names.length; k++) {
+            final int n = k;
+            list.add(new Toggle(idPrefix + k, names[k], infos[k], () -> Cosmetics.sel(cat) == n,
+                    () -> Cosmetics.pick(cat, n)));
+        }
+        return list;
+    }
+
+    private static List<List<Toggle>> buildCosmetics() {
+        List<List<Toggle>> r = new ArrayList<>();
+        r.add(cosTiles("cape", "cape_", "capes", Cosmetics.CAPE_NAMES, Cosmetics.CAPE_INFO));
+        r.add(cosTiles("knife", "knife_", "knives", Cosmetics.KNIFE_NAMES, Cosmetics.KNIFE_INFO));
+        r.add(cosTiles("car", "car_", "cars", Cosmetics.CAR_NAMES, Cosmetics.CAR_INFO));
+        List<Toggle> emotes = new ArrayList<>();
+        for (int k = 0; k < Cosmetics.EMOTE_NAMES.length; k++) {
+            final int n = k;
+            emotes.add(new Toggle("emote_" + k, Cosmetics.EMOTE_NAMES[k], Cosmetics.EMOTE_INFO[k] + " (смотри от 3-го лица, F5)",
+                    () -> Emotes.current() == n, () -> {
+                        Emotes.play(n);
+                        net.minecraft.client.MinecraftClient.getInstance().setScreen(null);
+                    }));
+        }
+        r.add(emotes);
+        return r;
+    }
+
     private List<List<Toggle>> withoutModels() {
         List<String> ids = java.util.Arrays.asList(MODEL_IDS);
         List<List<Toggle>> result = new ArrayList<>();
@@ -1042,6 +1132,8 @@ public class MenuScreen extends Screen {
         if (next == section) return;
         slideDir = next > section ? 1 : -1;
         section = next;
+        if (next == 3) select(friend.get(0));
+        if (next == 4) select(cosmetics.get(cosTab).get(0));
         if (next == 2) select(customMenu.get(0)); // настройки меню сразу открыты справа
         pageTime = 0;
         listPos = listScroll[idx()];
@@ -1119,16 +1211,28 @@ public class MenuScreen extends Screen {
             return;
         }
         searchFocus = false;
-        for (int i = 0; i < 3; i++) {
-            if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 34, SB_W - 12, 30)) setSection(i);
+        for (int i = 0; i < 5; i++) {
+            if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 30, SB_W - 12, 28)) setSection(i);
         }
         for (int i = 0; i <= Config.ACCENTS.length; i++) {
-            if (inside(mx, my, x + SB_X + 8 + (i % 5) * 18, y + SB_Y + 125 + (i / 5) * 18, 18, 18)) {
+            if (inside(mx, my, x + SB_X + 8 + i * 16, y + SB_Y + 171, 16, 16)) {
                 if (i < Config.ACCENTS.length) c.accent = i;
                 else openAccentPicker();
             }
         }
         if (inside(mx, my, x + SB_X + 6, y + SB_Y + SB_H - 30, SB_W - 12, 22)) client.setScreen(new HudEditorScreen());
+        if (section == 4) {
+            int cw = (CT_W - 12) / COS_TABS.length;
+            for (int i = 0; i < COS_TABS.length; i++) {
+                if (inside(mx, my, x + CT_X + 6 + i * cw, y + CAT_Y + 24, cw, 20) && i != cosTab) {
+                    slideDir = i > cosTab ? 1 : -1;
+                    cosTab = i;
+                    pageTime = 0;
+                    listPos = listScroll[idx()];
+                    select(cosmetics.get(cosTab).get(0));
+                }
+            }
+        }
         if (section == 0) {
             for (int i = 0; i < TABS.length; i++) {
                 if (inside(mx, my, x + CT_X + 6 + i * TAB_W, y + CAT_Y + 24, TAB_W, 20)) selectTab(i);
@@ -1184,6 +1288,8 @@ public class MenuScreen extends Screen {
                 return;
             } else if (s.key().equals("keysFix.reset")) {
                 KeysFix.reset(client);
+            } else if (s.key().equals("friend.edit")) {
+                client.setScreen(new FriendsScreen(this));
             } else if (s.key().equals("autoCommand.edit")) {
                 client.setScreen(new AutoCommandScreen(this));
             } else if (s.key().equals("autoCommand.send")) {

@@ -7,6 +7,7 @@ public final class Extras {
     public record Feature(int tab, String id, String name, String info, boolean hud) {}
 
     public static final List<Feature> ALL = List.of(
+            new Feature(1, "betterNear", "Better Near", "Показывает игроков поблизости", true),
             new Feature(0, "supplies", "Запасы", "Тотемы, яблоки, жемчуг, стрелы", true),
             new Feature(0, "pickupLog", "Подобранные вещи", "Список: что и сколько получено", true),
             new Feature(0, "elytraHud", "Панель элитр", "Прочность, скорость и высота", true),
