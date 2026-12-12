@@ -74,7 +74,7 @@ public final class ExtraHud {
 
     private static void betterNear(DrawContext context, MinecraftClient mc) {
         int[] p = AnonVisual.config.position("betterNear");
-        double radius = Settings.get("betterNear.radius");
+        double radius = Settings.get("betterNear.range");
         int limit = Math.max(1, Math.round(Settings.get("betterNear.limit")));
         boolean health = Settings.on("betterNear.health");
         java.util.List<net.minecraft.entity.player.PlayerEntity> list = new java.util.ArrayList<>();

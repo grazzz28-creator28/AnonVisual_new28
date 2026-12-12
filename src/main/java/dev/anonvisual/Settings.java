@@ -95,7 +95,7 @@ public final class Settings {
                 slider("offRotZ", "Вторая: поворот Z", -180, 180, 5, 0));
 
         hud("supplies", toggle("empty", "Показывать нулевые", false));
-        hud("betterNear", slider("radius", "Радиус, блоков", 8, 128, 4, 48), slider("limit", "Строк в списке", 1, 10, 1, 5), toggle("health", "Показывать здоровье", true));
+        hudMany("betterNear", slider("range", "Радиус поиска, блоков", 8, 128, 4, 48), slider("limit", "Строк в списке", 1, 10, 1, 5), toggle("health", "Показывать здоровье", true));
         hud("memory", toggle("percent", "Только проценты", false));
         hud("biome", toggle("title", "Слово «Биом»", true));
         hud("gameTime", toggle("day", "Номер дня", true));
@@ -379,6 +379,18 @@ public final class Settings {
     }
 
     /** У всех блоков HUD есть общие настройки стекла. */
+    /** Как hud, но с несколькими своими настройками. */
+    private static void hudMany(String feature, Setting... own) {
+        List<Setting> all = new ArrayList<>(List.of(color(), slider("tint", "Насыщенность стекла", 0f, 0.6f, 0.05f, 0.1f),
+                slider("radius", "Скругление", 0, 10, 1, 8)));
+        all.addAll(List.of(own));
+        all.add(slider("dim", "Затемнение стекла", 0f, 0.6f, 0.02f, 0.28f));
+        all.add(textColorChoice());
+        all.add(toggle("shadow", "Тень текста", true));
+        all.add(toggle("glow", "Свечение вокруг", false));
+        add(feature, all.toArray(new Setting[0]));
+    }
+
     private static void hud(String feature, Setting own) {
         add(feature, color(), slider("tint", "Насыщенность стекла", 0f, 0.6f, 0.05f, 0.1f),
                 slider("radius", "Скругление", 0, 10, 1, 8), own,
