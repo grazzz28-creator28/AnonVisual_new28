@@ -47,6 +47,8 @@ public final class Extras {
             new Feature(5, "blockOverlay", "BlockOverlay", "Заливка блока: цвет или узор", false),
             new Feature(5, "aspectRatio", "AspectRatio", "Пропорции картинки: 16:9, 4:3, 21:9...", false),
             new Feature(4, "customModels", "CustomModels", "3D-персонажи: робот, рыцарь, лис, дракон...", false),
+            new Feature(8, "classicMenu", "Classic Menu", "Вернуть обычные экраны выбора режима, серверов и миров", false),
+            new Feature(8, "classicSplash", "Classic Loading", "Вернуть обычную красную загрузку Mojang", false),
             new Feature(8, "keysFix", "Клавиши Minecraft", "Сбросить клавиши игры на стандартные", false),
             new Feature(8, "customInventory", "CustomInventory", "Цвет, картинка или стекло в инвентаре", false),
             new Feature(3, "sounds", "Sounds", "Свои звуки ударов и критов", false),
