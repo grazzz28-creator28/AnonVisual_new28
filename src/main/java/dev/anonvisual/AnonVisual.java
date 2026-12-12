@@ -41,6 +41,8 @@ public class AnonVisual implements ClientModInitializer {
         Sprint.register();
         SmoothFx.register();
         Sounds.register();
+        AutoCommand.register();
+        FreeLook.register();
         FakePlayer.register(); // строго после остальных обработчиков удара
     }
 }

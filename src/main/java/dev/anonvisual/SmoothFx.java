@@ -152,7 +152,7 @@ public final class SmoothFx {
         double middle = victim.getBodyY(0.5);
         int count = Settings.getInt("killEffect.count");
         int color = Settings.color("killEffect");
-        // 0 столб света, 1 взрыв, 2 спираль, 3 молния, 4 фейерверк, 5 бабочки
+        // 0 столб света, 1 взрыв, 2 спираль, 3 молния, 4 фейерверк, 5 бабочки, 6 дух
         int anim = Settings.getInt("killEffect.anim");
         long now = now();
         SCENE.wave(true, 0, x, y + 0.05, z, 0, 0.3, 2.2, color, now, 750);
@@ -192,10 +192,36 @@ public final class SmoothFx {
                 SCENE.burst(RANDOM, Scene.STAR, count / 6 + 3, sx, sy, sz, 3.5, 2.5, 0.09, tint, at, 950);
                 SCENE.spark(Scene.ORB, sx, sy, sz, 0, 0, 0, 0, 0, 0.8, tint, at, 250);
             }
+        } else if (anim == 6) {
+            spirit(victim, color, count, now);
         } else {
             SCENE.burst(RANDOM, Scene.FLUTTER, Math.max(6, count / 4), x, middle, z, 3, -2.2, 0.13,
                     color, now, 2200);
             SCENE.spark(Scene.ORB, x, middle, z, 0, 0, 0, 0, 0, 1.1, color, now, 300);
+        }
+    }
+
+    /** Дух: светящаяся душа выходит из цели и неспешно улетает вверх, оставляя хвост. */
+    private static void spirit(LivingEntity victim, int color, int count, long now) {
+        double x = victim.getX(), z = victim.getZ();
+        double from = victim.getBodyY(0.55);
+        int pale = Draw.whiten(color, 0.55);
+        double sway = RANDOM.nextBoolean() ? 0.22 : -0.22;
+        // хвост тянется следом за головой: каждая искра стартует чуть позже и летит так же
+        for (int i = 0; i < 12; i++) {
+            double fade = 1 - i / 14.0;
+            SCENE.spark(Scene.ORB, x, from, z, sway, 2.0, -sway * 0.6, 0, 0,
+                    (i == 0 ? 0.62 : 0.42) * fade, i == 0 ? pale : color, now + i * 70L, 1900 - i * 40L);
+        }
+        // светлое облачко вокруг головы
+        SCENE.spark(Scene.ORB, x, from, z, sway, 2.0, -sway * 0.6, 0, 0, 1.1, pale, now, 1900);
+        // мерцающие искорки поднимаются вокруг
+        for (int i = 0; i < Math.max(6, count / 4); i++) {
+            double a = RANDOM.nextDouble() * Math.PI * 2;
+            double r = 0.15 + RANDOM.nextDouble() * 0.35;
+            SCENE.spark(i % 3 == 0 ? Scene.STAR : Scene.ORB, x + Math.cos(a) * r, from - RANDOM.nextDouble() * 0.5,
+                    z + Math.sin(a) * r, sway * 0.7, 1.2 + RANDOM.nextDouble() * 1.4, 0, 0.3, 0,
+                    0.07 + RANDOM.nextDouble() * 0.06, pale, now + RANDOM.nextInt(500), 1300);
         }
     }
 

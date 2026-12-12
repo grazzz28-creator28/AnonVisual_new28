@@ -94,9 +94,6 @@ public final class Settings {
                 slider("offRotY", "Вторая: поворот Y", -180, 180, 5, 0),
                 slider("offRotZ", "Вторая: поворот Z", -180, 180, 5, 0));
 
-        hud("statusBars", toggle("numbers", "Показывать числа", true));
-        hud("compass", toggle("degrees", "Градусы под лентой", false));
-        hud("moduleList", slider("limit", "Строк в списке", 3, 15, 1, 8));
         hud("supplies", toggle("empty", "Показывать нулевые", false));
         hud("memory", toggle("percent", "Только проценты", false));
         hud("biome", toggle("title", "Слово «Биом»", true));
@@ -243,6 +240,22 @@ public final class Settings {
         add("damageFlash", color(), slider("size", "Ширина", 10, 70, 2, 34),
                 slider("strength", "Яркость", 0.2f, 0.9f, 0.05f, 0.55f));
 
+        add("freeLook", choice("mode", "Клавиша", 0, "Удерживать", "Переключать"),
+                choice("view", "Вид камеры", 0, "Сзади", "Как есть"));
+        add("autoCommand", toggle("edit", "Команда", false),
+                choice("mode", "Когда вводить", 0, "При входе", "По таймеру", "Вход и таймер"),
+                slider("delay", "Задержка после входа, с", 1, 30, 1, 3),
+                slider("interval", "Интервал таймера, с", 5, 600, 5, 60),
+                toggle("send", "Ввести сейчас", false));
+        add("customMenu", choice("preset", "Цвет меню", 0,
+                        "Фиолет", "Синий", "Розовый", "Зелёный", "Графит", "Свой"),
+                palette("custom", "Свой цвет меню"),
+                slider("size", "Размер меню", 0.85f, 1.1f, 0.05f, 1f),
+                slider("veil", "Затемнение фона", 0f, 1f, 0.05f, 0.72f),
+                slider("opacity", "Плотность карточек", 0.3f, 1f, 0.05f, 0.84f),
+                slider("round", "Скругление", 0.3f, 1.6f, 0.1f, 1f),
+                toggle("border", "Обводка карточек", true));
+
         add("sky", choice("preset", "Тема неба", 0,
                         "Фиолетовая", "Закат", "Сакура", "Аврора", "Космос", "Свой"),
                 palette("custom", "Свой цвет неба"),
@@ -285,7 +298,7 @@ public final class Settings {
         // «Вид» стоит в начале настроек; первый вариант повторяет прежний облик
         for (String feature : new String[]{"fps", "coords", "armor", "effects", "ping", "clock", "speed",
                 "direction", "keys", "cps", "mouse", "item", "watermark", "targetHud", "hitCounter",
-                "deathMarker", "statusBars", "compass", "moduleList", "supplies", "memory", "biome",
+                "deathMarker", "supplies", "memory", "biome",
                 "gameTime", "session", "light", "server", "xp", "pickupLog", "elytraHud", "freeSlots",
                 "netherCoords", "dayCycle", "saturation", "cooldowns", "reach"}) {
             first(feature, choice("style", "Стиль блока", 0,
@@ -307,8 +320,8 @@ public final class Settings {
         first("speedLines", choice("view", "Вид", 0, "Штрихи", "Толстые", "Точки"));
         first("hitParticles", choice("anim", "Вид эффекта", 0, "Огоньки", "Звёзды", "Кольца", "Сердечки",
                 "Молнии", "Осколки", "Бабочки", "Кубики"));
-        first("killEffect", choice("anim", "Вид эффекта", 0, "Столб света", "Взрыв", "Спираль", "Молния",
-                "Фейерверк", "Бабочки"));
+        first("killEffect", choice("anim", "Вид эффекта", 6, "Столб света", "Взрыв", "Спираль", "Молния",
+                "Фейерверк", "Бабочки", "Дух"));
         first("chinaHat", choice("view", "Модель", 0, "Конус", "Нимб", "Корона", "Ушки", "Рожки", "Колпак"));
         first("wings", choice("view", "Модель", 0, "Перья", "Бабочка", "Дракон", "Кристаллы"));
         first("pet", choice("view", "Модель", 0, "Огонёк", "Бабочка", "Кристалл", "Куб", "Призрак"));

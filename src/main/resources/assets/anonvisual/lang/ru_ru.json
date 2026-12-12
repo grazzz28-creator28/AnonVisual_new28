@@ -3,5 +3,6 @@
   "category.anonvisual": "AnonVisual",
   "key.anonvisual.waypoint_add": "Поставить метку",
   "key.anonvisual.waypoint_list": "Список меток",
-  "key.anonvisual.zoom": "Приближение (удерживать)"
+  "key.anonvisual.zoom": "Приближение (удерживать)",
+  "key.anonvisual.freelook": "Свободный осмотр (Free Look)"
 }

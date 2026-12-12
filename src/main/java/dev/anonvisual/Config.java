@@ -60,6 +60,8 @@ public class Config {
     // свои клавиши: id функции -> клавиша
     public Map<String, String> binds = new HashMap<>();
     public List<Waypoint> waypoints = new ArrayList<>();
+    // команда или сообщение для функции Auto Command
+    public String autoCommand = "";
     public int accent = 0;
     // цвета, выбранные в палитре
     public int customAccent = 0x8B7CFF;
@@ -112,9 +114,6 @@ public class Config {
             case "server" -> new int[]{110, 116};
             case "xp" -> new int[]{110, 138};
             case "supplies" -> new int[]{110, 160};
-            case "statusBars" -> new int[]{110, 196};
-            case "compass" -> new int[]{Math.max(6, (right + 100) / 2 - 90), island ? 28 : 6};
-            case "moduleList" -> new int[]{right - 20, 140};
             case "cooldowns" -> new int[]{290, 40};
             case "reach" -> new int[]{220, 128};
             case "freeSlots" -> new int[]{220, 40};

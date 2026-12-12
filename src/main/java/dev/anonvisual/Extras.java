@@ -7,9 +7,6 @@ public final class Extras {
     public record Feature(int tab, String id, String name, String info, boolean hud) {}
 
     public static final List<Feature> ALL = List.of(
-            new Feature(0, "statusBars", "Полоски статуса", "Здоровье и голод на стекле", true),
-            new Feature(0, "compass", "Компас", "Лента сторон света сверху", true),
-            new Feature(0, "moduleList", "Список функций", "Показывает, что включено", true),
             new Feature(0, "supplies", "Запасы", "Тотемы, яблоки, жемчуг, стрелы", true),
             new Feature(0, "pickupLog", "Подобранные вещи", "Список: что и сколько получено", true),
             new Feature(0, "elytraHud", "Панель элитр", "Прочность, скорость и высота", true),
@@ -26,8 +23,10 @@ public final class Extras {
             new Feature(1, "light", "Освещённость", "Свет от блоков рядом с тобой", true),
             new Feature(1, "server", "Сервер", "Название сервера из списка", true),
             new Feature(1, "xp", "Опыт", "Уровень и прогресс до нового", true),
+            new Feature(2, "freeLook", "Free Look", "Осмотр вокруг по клавише, как в F5", false),
+            new Feature(2, "autoCommand", "Auto Command", "Сам вводит в чат заданную команду", false),
             new Feature(3, "hitMarker", "Маркер удара", "Крестик у прицела при атаке", false),
-            new Feature(3, "killEffect", "Эффект победы", "Салют, когда цель погибает", false),
+            new Feature(3, "killEffect", "Эффект победы", "Дух улетает вверх, когда цель погибает", false),
             new Feature(0, "cooldowns", "Перезарядка предметов", "Сколько ждать до использования", true),
             new Feature(3, "bowCharge", "Заряд лука", "Шкала натяжения под прицелом", false),
             new Feature(3, "arrowTrail", "След снарядов", "За твоими летящими стрелами", false),

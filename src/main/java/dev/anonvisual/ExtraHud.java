@@ -15,7 +15,6 @@ import java.util.List;
 /** Отрисовка дополнительных блоков HUD и эффектов экрана. */
 public final class ExtraHud {
     private static final long START = System.currentTimeMillis();
-    private static final String[] SIDES = {"Ю", "ЮЗ", "З", "СЗ", "С", "СВ", "В", "ЮВ"};
     private static final Item[] SUPPLIES = {
             Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENDER_PEARL, Items.ARROW};
 
@@ -67,9 +66,6 @@ public final class ExtraHud {
             Hud.label(context, "xp", text);
         });
         block(context, "supplies", () -> supplies(context, mc));
-        block(context, "statusBars", () -> statusBars(context, mc));
-        block(context, "compass", () -> compass(context, mc));
-        block(context, "moduleList", () -> moduleList(context, mc));
         Qol.hud(context, mc);
         Utility.hud(context, mc);
         block(context, "reach", () -> CombatHud.reach(context));
@@ -94,60 +90,6 @@ public final class ExtraHud {
             Hud.text(context, "supplies", count, x + (16 - mc.textRenderer.getWidth(count)) / 2, p[1] + 20);
             x += 24;
         }
-    }
-
-    private static void statusBars(DrawContext context, MinecraftClient mc) {
-        int[] p = AnonVisual.config.position("statusBars");
-        Hud.panel(context, "statusBars", p[0], p[1], 120, 34);
-        float health = mc.player.getHealth() / Math.max(1f, mc.player.getMaxHealth());
-        bar(context, mc, p[0] + 8, p[1] + 6, "HP", health, 0xFF5C6C,
-                String.valueOf((int) Math.ceil(mc.player.getHealth())));
-        int food = mc.player.getHungerManager().getFoodLevel();
-        bar(context, mc, p[0] + 8, p[1] + 19, "Еда", food / 20f, 0xFFA94D, String.valueOf(food));
-    }
-
-    private static void bar(DrawContext context, MinecraftClient mc, int x, int y, String name,
-                            float part, int color, String value) {
-        Hud.text(context, "statusBars", name, x, y);
-        Glass.fill(context, x + 22, y + 2, 60, 5, 2.5f, Theme.overlay(), 0.2f);
-        float k = Math.max(0, Math.min(1, part));
-        if (k > 0) Glass.fill(context, x + 22, y + 2, 60 * k, 5, 2.5f, color, 1f);
-        if (Settings.on("statusBars.numbers")) Hud.text(context, "statusBars", value, x + 88, y);
-    }
-
-    private static void compass(DrawContext context, MinecraftClient mc) {
-        int[] p = AnonVisual.config.position("compass");
-        Hud.panel(context, "compass", p[0], p[1], 180, 22);
-        float yaw = (mc.player.getYaw() % 360 + 360) % 360;
-        int center = p[0] + 90;
-        for (int i = 0; i < SIDES.length; i++) {
-            float rel = ((i * 45 - yaw) % 360 + 540) % 360 - 180; // от -180 до 180
-            if (Math.abs(rel) > 80) continue;
-            int x = center + Math.round(rel);
-            Hud.text(context, "compass", SIDES[i], x - mc.textRenderer.getWidth(SIDES[i]) / 2, p[1] + 5);
-        }
-        Glass.fill(context, center - 1, p[1] + 16, 2, 4, 1, Settings.color("compass"), 1f);
-        if (Settings.on("compass.degrees")) {
-            // градусы под лентой
-            String deg = Math.round(yaw) % 360 + "°";
-            Hud.text(context, "compass", deg, center - mc.textRenderer.getWidth(deg) / 2, p[1] + 25);
-        }
-    }
-
-    private static void moduleList(DrawContext context, MinecraftClient mc) {
-        List<String> names = MenuScreen.enabledNames();
-        if (names.isEmpty()) return;
-        int limit = Settings.getInt("moduleList.limit");
-        int rows = Math.min(limit, names.size());
-        int width = 70;
-        for (int i = 0; i < rows; i++) width = Math.max(width, mc.textRenderer.getWidth(names.get(i)) + 16);
-        boolean more = names.size() > rows;
-        int[] p = AnonVisual.config.position("moduleList");
-        Hud.panel(context, "moduleList", p[0], p[1], width, (rows + (more ? 1 : 0)) * 11 + 8);
-        for (int i = 0; i < rows; i++) {
-            Hud.text(context, "moduleList", names.get(i), p[0] + 8, p[1] + 5 + i * 11);
-        }
-        if (more) Hud.text(context, "moduleList", "ещё " + (names.size() - rows), p[0] + 8, p[1] + 5 + rows * 11);
     }
 
     /** Эффекты поверх всего экрана. Вызываются до отрисовки HUD. */

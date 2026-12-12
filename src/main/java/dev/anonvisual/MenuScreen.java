@@ -13,7 +13,12 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 public class MenuScreen extends Screen {
-    private record Toggle(String id, String name, String info, BooleanSupplier get, Runnable flip) {}
+    private record Toggle(String id, String name, String info, BooleanSupplier get, Runnable flip) {
+        @Override
+        public String name() {
+            return Names.en(id, name);
+        }
+    }
 
     // размеры считаются под экран в layout(): макет вытянут по пропорциям 16:9
     private static int W = 760;
@@ -25,17 +30,17 @@ public class MenuScreen extends Screen {
     private static int FN_Y = 144, FN_H = 270;
     private static int RP_X = 447, RP_Y = 70, RP_W = 299, RP_H = H - 70 - 14;
     private static final int SEARCH_X = 235, SEARCH_W = 200;
-    private static final int COLS = 3, TILE_H = 56, TILE_GAP = 6;
+    private static final int COLS = 3, TILE_H = 70, TILE_GAP = 6;
     private static int TILE_W = 90, ROWS_VIS = 3, TAB_W = 31;
     // прокрутка каждой вкладки запоминается до выхода из игры
-    private static final int[] listScroll = new int[10]; // 9 вкладок Visual и страница Models
+    private static final int[] listScroll = new int[11]; // 9 вкладок Visual, страницы Models и CustomMenu
     private static final int SET_ROW = 34;
     private static final int VISIBLE = 6;
     private static final int THEME_W = 50;
     private static final String[] TABS = {"HUD", "Инфо", "Ввод", "Бой", "Мир", "Экран", "Небо", "Цели", "UI"};
     private static int tab = 0; // вкладка запоминается до выхода из игры
-    private static int section = 0; // боковая вкладка: 0 Visual, 1 Models
-    private static final String[] SECTIONS = {"Главная", "Models"};
+    private static int section = 0; // боковая вкладка: 0 Visual, 1 Models, 2 CustomMenu
+    private static final String[] SECTIONS = {"Главная", "Models", "CustomMenu"};
     // функции с 3D-моделями: они же остались и в своих вкладках Visual
     private static final String[] MODEL_IDS = {"customModels", "customSword", "chinaHat", "wings"};
 
@@ -122,6 +127,8 @@ public class MenuScreen extends Screen {
     // состояние анимаций
     private final Map<String, Float> anims = new HashMap<>();
     private final List<Toggle> models = buildModels();
+    private final List<Toggle> customMenu = List.of(new Toggle("customMenu", "CustomMenu",
+            "Цвет, размер и вид самого меню", () -> true, () -> select(this.customMenu.get(0))));
     /** Вкладки Visual без функций, которые живут на странице Models. */
     private final List<List<Toggle>> shownPages = withoutModels();
     private float sectionPos = section;
@@ -217,8 +224,9 @@ public class MenuScreen extends Screen {
 
     /** Раскладка меню под размер окна. */
     private void layout() {
-        W = Math.min(760, width - 8);
-        H = Math.min(428, height - 6);
+        float size = Settings.get("customMenu.size");
+        W = Math.min(Math.round(760 * size), width - 8);
+        H = Math.min(Math.round(428 * size), height - 6);
         SB_X = 14;
         SB_Y = 70;
         SB_W = 118;
@@ -231,7 +239,7 @@ public class MenuScreen extends Screen {
         RP_Y = SB_Y;
         RP_H = SB_H;
         CAT_Y = SB_Y;
-        CAT_H = 66;
+        CAT_H = 54;
         FN_Y = CAT_Y + CAT_H + 8;
         FN_H = SB_Y + SB_H - FN_Y;
         TILE_W = (CT_W - 16 - 2 * TILE_GAP) / COLS;
@@ -242,6 +250,7 @@ public class MenuScreen extends Screen {
     @Override
     protected void init() {
         layout();
+        if (section == 2 && selected == null) select(customMenu.get(0));
     }
 
     private int left() {
@@ -280,6 +289,39 @@ public class MenuScreen extends Screen {
         context.drawText(textRenderer, s, x, y, a << 24 | themed, false);
     }
 
+    private static final net.minecraft.text.Style UI_STYLE = net.minecraft.text.Style.EMPTY
+            .withFont(net.minecraft.util.Identifier.of("anonvisual", "ui"));
+
+    private Text ui(String s) {
+        return Text.literal(s).setStyle(UI_STYLE);
+    }
+
+    /** Текст фирменным шрифтом визуалов (Montserrat). */
+    private void ftext(DrawContext context, String s, int x, int y, int rgb, float alpha) {
+        int a = Math.round(Math.max(0, Math.min(1, alpha)) * 255);
+        if (a < 8) return;
+        int themed = rgb == 0xFFFFFF ? Theme.text() : rgb == 0xC4C8DA ? Theme.subText() : rgb;
+        context.drawText(textRenderer, ui(s), x, y, a << 24 | themed, false);
+    }
+
+    private void fcentered(DrawContext context, String s, int x, int w, int y, int rgb, float alpha) {
+        ftext(context, s, x + (w - textRenderer.getWidth(ui(s))) / 2, y, rgb, alpha);
+    }
+
+    private void fbig(DrawContext context, String s, int x, int y, float scale, int rgb, float alpha) {
+        context.getMatrices().push();
+        context.getMatrices().translate(x, y, 0);
+        context.getMatrices().scale(scale, scale, 1f);
+        ftext(context, s, 0, 0, rgb, alpha);
+        context.getMatrices().pop();
+    }
+
+    /** Обрезает строку так, чтобы она с этим шрифтом влезла в ширину. */
+    private String fit(String s, int width) {
+        while (s.length() > 1 && textRenderer.getWidth(ui(s)) > width) s = s.substring(0, s.length() - 1);
+        return s;
+    }
+
     private void centered(DrawContext context, String s, int x, int w, int y, int rgb, float alpha) {
         text(context, s, x + (w - textRenderer.getWidth(s)) / 2, y, rgb, alpha);
     }
@@ -309,13 +351,17 @@ public class MenuScreen extends Screen {
     }
 
     private int body() {
-        return c.lightTheme ? 0xEDE6FF : 0x120A30;
+        return menuBody();
     }
 
     /** Тёмная карточка с тонкой фиолетовой обводкой, как в макете. */
     private void card(DrawContext context, float x, float y, float w, float h, float r, float a, float glow) {
-        Glass.fill(context, x, y, w, h, r, c.accentColor(), (0.32f + 0.5f * glow) * a);
-        Glass.fill(context, x + 1, y + 1, w - 2, h - 2, r - 1, body(), 0.84f * a);
+        r = Math.max(1, r * Settings.get("customMenu.round"));
+        float border = Settings.on("customMenu.border") ? 1f : 0f;
+        Glass.fill(context, x, y, w, h, r, c.accentColor(), (0.32f + 0.5f * glow) * a * border);
+        float in = border > 0 ? 1 : 0;
+        Glass.fill(context, x + in, y + in, w - 2 * in, h - 2 * in, Math.max(1, r - in), body(),
+                Settings.get("customMenu.opacity") * a);
     }
 
     private int pickerX() {
@@ -376,8 +422,8 @@ public class MenuScreen extends Screen {
                 : winColor;
         // фон за меню: тёмно-фиолетовая вуаль на весь экран, как на макете
         float veil = IslandAnim.clamp(kh) * IslandAnim.clamp(kh);
-        context.fillGradient(0, 0, width, height, argb(c.lightTheme ? 0xD9CCFF : 0x120632, 0.72f * veil),
-                argb(c.lightTheme ? 0xC4B3FF : 0x05020F, 0.84f * veil));
+        context.fillGradient(0, 0, width, height, argb(c.lightTheme ? 0xD9CCFF : Theme.mix(0x000000, menuBody(), 0.55f), Settings.get("customMenu.veil") * veil),
+                argb(c.lightTheme ? 0xC4B3FF : 0x030208, Math.min(1f, Settings.get("customMenu.veil") * 1.15f) * veil));
         if (c.island || open > 0.5f) {
             Glass.panel(context, panelX, panelY, panelW, panelH, radius, glassColor, tint, 0.04f + 0.24f * (1 - veil));
         } else {
@@ -443,7 +489,7 @@ public class MenuScreen extends Screen {
         Glass.fill(context, x + 6, y + 3, 56, 56, 28, accent, 0.22f * alpha);
         context.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, AVATAR, x + 10, y + 7, 0f, 0f,
                 48, 48, 96, 96, 96, 96, argb(0xFFFFFF, alpha));
-        bigText(context, "AnonVisual", x + 70, y + 12, 2.2f, 0xFFFFFF, alpha);
+        fbig(context, "AnonVisual", x + 70, y + 12, 2.3f, 0xFFFFFF, alpha);
         text(context, "Modern Minecraft Visuals", x + 71, y + 36, 0xC4C8DA, alpha);
 
         // строка поиска по всем функциям
@@ -497,7 +543,7 @@ public class MenuScreen extends Screen {
         card(context, sx, sy, SB_W, SB_H, 14, alpha, 0f);
         Glass.fill(context, sx + 4, sy + 4 + sectionPos * 34, SB_W - 8, 34, 11, 0xFFFFFF, 0.55f * alpha);
         Glass.fill(context, sx + 5, sy + 5 + sectionPos * 34, SB_W - 10, 32, 10, accent, 0.9f * alpha);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             int by = sy + 6 + i * 34;
             boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 34, SB_W - 12, 30);
             float hover = anim("side." + i, over ? 1 : 0, 18);
@@ -506,21 +552,27 @@ public class MenuScreen extends Screen {
             if (i == 0) {
                 Glass.fill(context, ix, by + 7, 16, 16, 8, 0xFFFFFF, 0.9f * alpha);
                 Glass.fill(context, ix + 4, by + 11, 8, 8, 4, 0x1B1E2B, 0.9f * alpha);
-            } else {
+            } else if (i == 1) {
                 Glass.fill(context, ix, by + 10, 11, 11, 3, 0xFFFFFF, 0.9f * alpha);
                 Glass.fill(context, ix + 5, by + 6, 11, 11, 3, 0xFFFFFF, 0.55f * alpha);
+            } else {
+                // три ползунка
+                for (int k = 0; k < 3; k++) {
+                    Glass.fill(context, ix, by + 8 + k * 5, 16, 2, 1, 0xFFFFFF, 0.6f * alpha);
+                    Glass.fill(context, ix + (k == 1 ? 9 : k == 0 ? 3 : 11), by + 6 + k * 5, 4, 6, 2, 0xFFFFFF, 0.95f * alpha);
+                }
             }
-            text(context, SECTIONS[i], sx + 38, by + 11, 0xFFFFFF, alpha);
+            ftext(context, SECTIONS[i], sx + 38, by + 11, 0xFFFFFF, alpha);
         }
 
-        text(context, "Цвет оформления", sx + 10, sy + 80, 0xC4C8DA, alpha);
+        text(context, "Цвет оформления", sx + 10, sy + 114, 0xC4C8DA, alpha);
         float ring = anim("accent", c.accent, 18);
         int ringRow = (int) ring / 5;
         float fx = sx + 8 + (ring - ringRow * 5) * 18;
-        Glass.fill(context, fx, sy + 91 + ringRow * 18, 18, 18, 9, Theme.overlay(), 0.9f * alpha);
+        Glass.fill(context, fx, sy + 125 + ringRow * 18, 18, 18, 9, Theme.overlay(), 0.9f * alpha);
         for (int i = 0; i <= Config.ACCENTS.length; i++) {
             int dx = sx + 10 + (i % 5) * 18;
-            int dy = sy + 93 + (i / 5) * 18;
+            int dy = sy + 127 + (i / 5) * 18;
             if (i < Config.ACCENTS.length) {
                 Glass.fill(context, dx, dy, 14, 14, 7, Config.ACCENTS[i], alpha);
             } else {
@@ -552,10 +604,10 @@ public class MenuScreen extends Screen {
         int py = y + CAT_Y;
         card(context, px, py, CT_W, CAT_H, 14, alpha, 0f);
         cubeIcon(context, px + 12, py + 7, 12, accent, alpha);
-        text(context, "Категории", px + 30, py + 9, 0xFFFFFF, alpha);
-        if (section == 1) {
+        ftext(context, "Категории", px + 30, py + 9, 0xFFFFFF, alpha);
+        if (section >= 1) {
             Glass.fill(context, px + 6, py + 24, CT_W - 12, 20, 10, accent, 0.75f * alpha);
-            centered(context, "Models: 3D-модели", px, CT_W, py + 30, 0xFFFFFF, alpha);
+            centered(context, section == 1 ? "Models: 3D-модели" : "CustomMenu: вид меню", px, CT_W, py + 30, 0xFFFFFF, alpha);
             return;
         }
         float travel = Math.min(1, Math.abs(tab - tabPos));
@@ -563,7 +615,7 @@ public class MenuScreen extends Screen {
         float hx = px + 6 + tabPos * TAB_W - (slideDir > 0 ? stretch : 0);
         Glass.fill(context, hx, py + 24, TAB_W + stretch, 20, 10, accent, 0.9f * alpha);
         for (int i = 0; i < TABS.length; i++) {
-            centered(context, TABS[i], px + 6 + i * TAB_W, TAB_W, py + 30, 0xFFFFFF, alpha);
+            fcentered(context, TABS[i], px + 6 + i * TAB_W, TAB_W, py + 30, 0xFFFFFF, alpha);
         }
     }
 
@@ -588,7 +640,7 @@ public class MenuScreen extends Screen {
         int py = y + FN_Y;
         card(context, px, py, CT_W, FN_H, 14, alpha, 0f);
         starIcon(context, px + 11, py + 7, 13, accent, alpha);
-        text(context, "Функции визуала", px + 30, py + 9, 0xFFFFFF, alpha);
+        ftext(context, "Функции визуала", px + 30, py + 9, 0xFFFFFF, alpha);
 
         List<Toggle> list = page();
         int hovered = live ? tileAt(mx, my) : -1;
@@ -618,13 +670,15 @@ public class MenuScreen extends Screen {
             if (chosen) {
                 Glass.fill(context, tx, ty + TILE_H - 3, TILE_W, 3, 1.5f, accent, a);
             }
-            // значок: кружок с первой буквой; у включённой функции он залит цветом
-            String letter = t.name().isEmpty() ? "?" : t.name().substring(0, 1).toUpperCase();
-            int lw = Math.round(textRenderer.getWidth(letter) * 2f);
-            bigText(context, letter, tx + (TILE_W - lw) / 2, ty + 11 - Math.round(hover * 1.5f), 2f,
-                    on > 0.5f ? accent : 0xC4C8DA, a);
-            String name = textRenderer.trimToWidth(t.name(), TILE_W - 8);
-            centered(context, name, tx, TILE_W, ty + TILE_H - 17, 0xFFFFFF, a);
+            // английское название и русское пояснение под ним
+            String name = fit(t.name(), TILE_W - 10);
+            fcentered(context, name, tx, TILE_W, ty + 8 - Math.round(hover * 1.5f), on > 0.5f ? accent : 0xFFFFFF, a);
+            int line = 0;
+            for (String part : wrap(t.info(), (TILE_W - 12) / 0.7f, 3)) {
+                float pw = textRenderer.getWidth(part) * 0.7f;
+                bigText(context, part, Math.round(tx + (TILE_W - pw) / 2f), ty + 24 + line * 9, 0.7f, 0xB4B9D0, a);
+                line++;
+            }
             if (Binds.has(t.id())) {
                 Glass.fill(context, tx + TILE_W - 12, ty + 5, 6, 6, 3, 0xFFD93D, 0.9f * a);
             }
@@ -656,7 +710,7 @@ public class MenuScreen extends Screen {
             return;
         }
         float a0 = alpha * easeOut(settingsTime / 0.22f);
-        text(context, textRenderer.trimToWidth(selected.name(), RP_W - 60), rx + 12, ry + 10, 0xFFFFFF, a0);
+        ftext(context, fit(selected.name(), RP_W - 60), rx + 12, ry + 10, 0xFFFFFF, a0);
         text(context, textRenderer.trimToWidth(selected.info(), RP_W - 20), rx + 12, ry + 22, 0xC4C8DA, a0);
         float on = anim("on." + selected.id(), selected.get().getAsBoolean() ? 1 : 0, 16);
         drawSwitch(context, rx + RP_W - 38, ry + 9, on, accent, a0);
@@ -693,7 +747,12 @@ public class MenuScreen extends Screen {
 
             if (isAction(s.key())) {
                 text(context, label, sx + 8, sy + 11, 0xFFFFFF, a0);
-                String go = s.key().equals("keysFix.reset") ? "Сбросить >" : "Открыть >";
+                String go = s.key().equals("keysFix.reset") ? "Сбросить >"
+                        : s.key().equals("autoCommand.send") ? "Отправить >" : "Открыть >";
+                if (s.key().equals("autoCommand.edit")) {
+                    String cmd = c.autoCommand == null || c.autoCommand.isEmpty() ? "не задана" : c.autoCommand;
+                    go = textRenderer.trimToWidth(cmd, sw - 24 - textRenderer.getWidth(label)) + " >";
+                }
                 text(context, go, sx + sw - 8 - textRenderer.getWidth(go), sy + 11, accent, a0);
             } else if (s.type() == Settings.Type.SWITCH) {
                 text(context, label, sx + 8, sy + 11, 0xFFFFFF, a0);
@@ -729,11 +788,30 @@ public class MenuScreen extends Screen {
     }
 
     private static boolean isAction(String key) {
-        return key.equals("customSword.editor") || key.equals("customInventory.folder") || key.equals("keysFix.reset");
+        return key.equals("customSword.editor") || key.equals("customInventory.folder") || key.equals("keysFix.reset")
+                || key.equals("autoCommand.edit") || key.equals("autoCommand.send");
     }
 
     private static int paletteColor(String feature) {
+        if (feature.equals("customMenu")) return c0().customColors.getOrDefault("customMenu", 0x6A3CD0);
         return feature.equals("sky") ? Sky.customSky() : Sky.customClouds();
+    }
+
+    private static Config c0() {
+        return AnonVisual.config;
+    }
+
+    /** Цвет карточек меню по выбранной теме CustomMenu. */
+    private int menuBody() {
+        if (c.lightTheme) return 0xEDE6FF;
+        return switch (Settings.getInt("customMenu.preset")) {
+            case 1 -> 0x0A1A3A;
+            case 2 -> 0x2E0A24;
+            case 3 -> 0x0A2A1E;
+            case 4 -> 0x15151B;
+            case 5 -> Theme.mix(0x000000, c.customColors.getOrDefault("customMenu", 0x6A3CD0), 0.28f);
+            default -> 0x120A30;
+        };
     }
 
     private static int argb(int rgb, float alpha) {
@@ -862,12 +940,36 @@ public class MenuScreen extends Screen {
     }
 
     private int idx() {
-        return section == 1 ? 9 : tab;
+        return section == 1 ? 9 : section == 2 ? 10 : tab;
     }
 
     private List<Toggle> page() {
         if (!query.isEmpty()) return searchResults();
-        return section == 1 ? models : shownPages.get(tab);
+        return section == 1 ? models : section == 2 ? customMenu : shownPages.get(tab);
+    }
+
+    /** Разбивает пояснение на строки по ширине, лишнее заменяет многоточием. */
+    private List<String> wrap(String text, float width, int maxLines) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        String[] words = text.split(" ");
+        for (int i = 0; i < words.length; i++) {
+            String next = cur.length() == 0 ? words[i] : cur + " " + words[i];
+            if (textRenderer.getWidth(next) <= width || cur.length() == 0) {
+                cur = new StringBuilder(next);
+            } else {
+                lines.add(cur.toString());
+                cur = new StringBuilder(words[i]);
+                if (lines.size() == maxLines) break;
+            }
+        }
+        if (lines.size() < maxLines && cur.length() > 0) lines.add(cur.toString());
+        if (lines.size() == maxLines) {
+            String last = lines.get(maxLines - 1);
+            boolean cut = !String.join(" ", lines).equals(text);
+            if (cut) lines.set(maxLines - 1, textRenderer.trimToWidth(last, (int) width - 6) + "…");
+        }
+        return lines;
     }
 
     private List<Toggle> searchResults() {
@@ -876,11 +978,13 @@ public class MenuScreen extends Screen {
         for (List<Toggle> list : shownPages) {
             for (Toggle t : list) {
                 if (t.name().toLowerCase(java.util.Locale.ROOT).contains(q)
+                        || t.info().toLowerCase(java.util.Locale.ROOT).contains(q)
                         || t.id().toLowerCase(java.util.Locale.ROOT).contains(q)) found.add(t);
             }
         }
         for (Toggle t : models) {
-            if (t.name().toLowerCase(java.util.Locale.ROOT).contains(q) && !found.contains(t)) found.add(t);
+            if ((t.name().toLowerCase(java.util.Locale.ROOT).contains(q)
+                    || t.info().toLowerCase(java.util.Locale.ROOT).contains(q)) && !found.contains(t)) found.add(t);
         }
         return found;
     }
@@ -936,8 +1040,9 @@ public class MenuScreen extends Screen {
 
     private void setSection(int next) {
         if (next == section) return;
+        slideDir = next > section ? 1 : -1;
         section = next;
-        slideDir = next > 0 ? 1 : -1;
+        if (next == 2) select(customMenu.get(0)); // настройки меню сразу открыты справа
         pageTime = 0;
         listPos = listScroll[idx()];
     }
@@ -1014,11 +1119,11 @@ public class MenuScreen extends Screen {
             return;
         }
         searchFocus = false;
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 34, SB_W - 12, 30)) setSection(i);
         }
         for (int i = 0; i <= Config.ACCENTS.length; i++) {
-            if (inside(mx, my, x + SB_X + 8 + (i % 5) * 18, y + SB_Y + 91 + (i / 5) * 18, 18, 18)) {
+            if (inside(mx, my, x + SB_X + 8 + (i % 5) * 18, y + SB_Y + 125 + (i / 5) * 18, 18, 18)) {
                 if (i < Config.ACCENTS.length) c.accent = i;
                 else openAccentPicker();
             }
@@ -1079,6 +1184,10 @@ public class MenuScreen extends Screen {
                 return;
             } else if (s.key().equals("keysFix.reset")) {
                 KeysFix.reset(client);
+            } else if (s.key().equals("autoCommand.edit")) {
+                client.setScreen(new AutoCommandScreen(this));
+            } else if (s.key().equals("autoCommand.send")) {
+                AutoCommand.send(client, true);
             } else if (s.key().equals("customInventory.folder")) {
                 CustomInventory.openFolder();
             } else if (s.key().equals("customSword.editor")) {
