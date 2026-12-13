@@ -5,7 +5,7 @@
   "client": ["InGameHudMixin", "ClientWorldMixin", "ClientPropertiesMixin", "HeldItemRendererMixin", "BossBarHudMixin", "GameRendererMixin",
              "InGameOverlayRendererMixin", "ParticleManagerMixin", "WeatherRenderingMixin",
              "LightmapTextureManagerMixin", "HandledScreenAccess", "PlayerEntityRendererMixin", "HeldSwordMixin", "ServerSoundMixin", "HandledScreenMixin",
-             "InventoryScreenMixin", "CreativeScreenMixin", "CreativeAccess", "FreeLookEntityMixin", "PlayerEntityModelMixin",
+             "InventoryScreenMixin", "CreativeScreenMixin", "CreativeAccess", "FreeLookEntityMixin", "PlayerEntityModelMixin", "PlayerEmoteMoveMixin",
     "SplashOverlayMixin",
     "ScreenSwapMixin",
     "FreeLookCameraMixin", "SkyRenderingMixin", "ContainerScreenMixin"],

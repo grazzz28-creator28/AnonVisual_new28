@@ -27,6 +27,10 @@ public final class CustomSword {
 
     private static boolean FIRST;
 
+    public static boolean first() {
+        return FIRST;
+    }
+
     private CustomSword() {}
 
     public static boolean isSword(ItemStack stack) {
@@ -111,7 +115,8 @@ public final class CustomSword {
         m.scale(size, size, size);
         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45f));
         m.scale(-1f, -1f, 1f);
-        if (FIRST && id.startsWith("knife_")) KnifeInspect.pose(m);
+        if (id.startsWith("knife_")) KnifeInspect.parts(id, b.parts());
+        if (FIRST && id.startsWith("knife_")) KnifeInspect.pose(m, id);
         b.root().render(m, vc, light, OverlayTexture.DEFAULT_UV);
         m.pop();
         return true;

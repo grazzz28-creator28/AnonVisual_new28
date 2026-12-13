@@ -26,11 +26,11 @@ public final class Cosmetics {
     public static final String[] CAPE_INFO = {"Фиолетовый плащ со звездой", "Огненный плащ с языками пламени",
             "Ледяной плащ с кристаллами", "Радужный плащ", "Тёмный плащ со звёздами", "Королевский алый плащ"};
 
-    public static final String[] KNIFE_IDS = {"butterfly", "karambit", "bayonet", "flip", "tanto", "bowie", "butterfly_red", "karambit_blue", "karambit_steel"};
-    public static final String[] KNIFE_NAMES = {"Butterfly", "Karambit", "Bayonet", "Flip Knife", "Tanto", "Bowie", "Red Web Butterfly", "Sapphire Karambit", "Marble Karambit"};
+    public static final String[] KNIFE_IDS = {"butterfly", "karambit", "bayonet", "flip", "tanto", "bowie", "butterfly_red", "karambit_blue", "karambit_steel", "spiked", "balisong"};
+    public static final String[] KNIFE_NAMES = {"Butterfly", "Karambit", "Bayonet", "Flip Knife", "Tanto", "Bowie", "Red Web Butterfly", "Sapphire Karambit", "Marble Karambit", "Spiked Dagger", "Black Balisong"};
     public static final String[] KNIFE_INFO = {"Нож-бабочка с фиолетовой рукоятью", "Изогнутый керамбит с кольцом",
             "Штык-нож с долом", "Складной нож с золотым клинком", "Танто со скошенным остриём",
-            "Широкий боуи с латунной гардой", "Красный клинок с паутиной, чёрные рукояти", "Синий мраморный керамбит", "Стальной мраморный керамбит"};
+            "Широкий боуи с латунной гардой", "Красный клинок с паутиной, чёрные рукояти", "Синий мраморный керамбит", "Стальной мраморный керамбит", "Кинжал с шипастым кастетом, красные вставки", "Чёрная бабочка: рукояти крутятся при осмотре (G)"};
 
     public static final String[] CAR_IDS = {"gclass", "mercedes", "bmw", "audi", "lambo", "bugatti", "porsche", "ferrari", "tesla", "rolls"};
     public static final String[] CAR_NAMES = {"Mercedes G-Class", "Mercedes AMG", "BMW M4", "Audi RS", "Lamborghini",

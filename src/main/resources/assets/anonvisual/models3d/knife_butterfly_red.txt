@@ -1,12 +1,13 @@
 tex 96 96
 part sword - 0 0 0 0 0 0
+part hA sword 0 1 0 0 0 0
+part hB sword 0 1 0 0 0 0
 box sword 0 0 -2 -10 -0.5 4 10 1 0
 box sword 10 0 -1.5 -11 -0.5 3 1 1 0
 box sword 18 0 -1 -12 -0.5 2 1 1 0
 box sword 24 0 0 -13 -0.5 1 1 1 0
-box sword 28 0 -2 -6 -0.5 1 1 1 0
-box sword 32 0 -2 0 -2 4 12 1 0
-box sword 42 0 -2 0 1 4 12 1 0
-box sword 52 0 -1 0 -1 2 2 2 0
-box sword 60 0 -1.5 -1 -2.5 3 1 5 0
-box sword 76 0 -0.5 12 -2 1 1 4 0
+box sword 28 0 -1.5 -1 -1 3 2 2 0
+box sword 38 0 -0.5 1 -1 1 1 2 0
+box hA 44 0 -2 -1 -3 4 12 1 0
+box hB 54 0 -2 -1 2 4 12 1 0
+box hA 64 0 -1 10 -3 2 2 1 0

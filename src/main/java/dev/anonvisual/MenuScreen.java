@@ -30,7 +30,7 @@ public class MenuScreen extends Screen {
     private static int FN_Y = 144, FN_H = 270;
     private static int RP_X = 447, RP_Y = 70, RP_W = 299, RP_H = H - 70 - 14;
     private static final int SEARCH_X = 235, SEARCH_W = 200;
-    private static final int COLS = 3, TILE_H = 70, TILE_GAP = 6;
+    private static int COLS = 3, TILE_H = 70, TILE_GAP = 6;
     private static int TILE_W = 90, ROWS_VIS = 3, TAB_W = 31;
     // прокрутка каждой вкладки запоминается до выхода из игры
     private static final int[] listScroll = new int[16]; // 9 вкладок Visual, страницы Models и CustomMenu
@@ -251,9 +251,14 @@ public class MenuScreen extends Screen {
         RP_H = SB_H;
         CAT_Y = SB_Y;
         CAT_H = 54;
-        FN_Y = CAT_Y + CAT_H + 8;
-        FN_H = SB_Y + SB_H - FN_Y;
-        TILE_W = (CT_W - 16 - 2 * TILE_GAP) / COLS;
+        FN_Y = CAT_Y;
+        FN_H = SB_H;
+        // функции — строчки; во вкладке Cosmetics остаются квадратные плитки с картинками
+        boolean grid = section == 4;
+        COLS = grid ? 3 : 1;
+        TILE_H = grid ? 70 : 32;
+        TILE_GAP = grid ? 6 : 4;
+        TILE_W = (CT_W - 16 - (COLS - 1) * TILE_GAP) / COLS;
         ROWS_VIS = Math.max(1, (FN_H - 30) / (TILE_H + TILE_GAP));
         TAB_W = (CT_W - 12) / 9;
     }
@@ -468,9 +473,9 @@ public class MenuScreen extends Screen {
         boolean live = picker == null && !closing;
         renderHeader(context, x, y, mouseX, mouseY, show, live);
         renderSidebar(context, x, y, mouseX, mouseY, show, live);
-        renderCategories(context, x, y, show);
         renderFunctions(context, x, y, mouseX, mouseY, show, live);
         renderSettings(context, x, y, mouseX, mouseY, show, live);
+        renderFlyout(context, x, y, mouseX, mouseY, show, live);
         context.disableScissor();
 
         if (pickerAnim > 0.01f) {
@@ -673,7 +678,7 @@ public class MenuScreen extends Screen {
         int py = y + FN_Y;
         card(context, px, py, CT_W, FN_H, 14, alpha, 0f);
         starIcon(context, px + 11, py + 7, 13, accent, alpha);
-        ftext(context, "Функции визуала", px + 30, py + 9, 0xFFFFFF, alpha);
+        ftext(context, "Функции · " + catName(), px + 30, py + 9, 0xFFFFFF, alpha);
 
         List<Toggle> list = page();
         int hovered = live ? tileAt(mx, my) : -1;
@@ -708,8 +713,18 @@ public class MenuScreen extends Screen {
                 int onColor = fillColor(Settings.getInt("customMenu.tileOn") == 0 ? 2 : Settings.getInt("customMenu.tileOn") + 2, accent);
                 Glass.fill(context, tx + 1, ty + 1, TILE_W - 2, TILE_H - 2, 11, onColor, 0.18f * on * a);
             }
-            if (chosen) {
+            if (chosen && section == 4) {
                 Glass.fill(context, tx, ty + TILE_H - 3, TILE_W, 3, 1.5f, accent, a);
+            }
+            if (section != 4) {
+                // строчка: название и пояснение слева, переключатель справа
+                if (chosen) Glass.fill(context, tx + 3, ty + 7, 3, TILE_H - 14, 1.5f, accent, a);
+                ftext(context, fit(t.name(), TILE_W - 100), tx + 14, ty + 6, on > 0.5f ? accent : 0xFFFFFF, a);
+                String inf = fit(t.info(), (int) ((TILE_W - 100) / 0.7f));
+                bigText(context, inf, tx + 14, ty + 19, 0.7f, 0xB4B9D0, a);
+                drawSwitch(context, tx + TILE_W - 38, ty + (TILE_H - 13) / 2, on, accent, a);
+                if (Binds.has(t.id())) Glass.fill(context, tx + TILE_W - 50, ty + TILE_H / 2 - 3, 6, 6, 3, 0xFFD93D, 0.9f * a);
+                continue;
             }
             // английское название и русское пояснение под ним
             String name = fit(t.name(), TILE_W - 10);
@@ -838,10 +853,11 @@ public class MenuScreen extends Screen {
             }
         }
 
-        boolean over = live && inside(mx, my, left() + RP_X + 8, top() + RP_Y + RP_H - 22, RP_W - 16, 16);
+        boolean over = live && ddSetting == null && inside(mx, my, left() + RP_X + 8, top() + RP_Y + RP_H - 22, RP_W - 16, 16);
         float hover = anim("resetFeature", over ? 1 : 0, 18);
         Glass.fill(context, rx + 8, ry + RP_H - 22, RP_W - 16, 16, 8, Theme.overlay(), (0.11f + 0.11f * hover) * a0);
         centered(context, "Сбросить настройки", rx + 8, RP_W - 16, ry + RP_H - 18, 0xFFFFFF, a0);
+        renderDropdown(context, rx, ry, mx, my, a0, live);
     }
 
     private static boolean isAction(String key) {
@@ -1150,6 +1166,157 @@ public class MenuScreen extends Screen {
         return result;
     }
 
+    // выпадающий список вариантов у настроек-выборов («виды»)
+    private Settings.Setting ddSetting;
+    private boolean ddOpen;
+    private float ddAnim;
+    private int ddScroll;
+    private static final int DD_ROW = 18, DD_MAX = 7;
+
+    /** Прямоугольник списка вариантов: {x, y, w, h, строк, вверх?} в координатах панели настроек (rx, ry). */
+    private int[] ddRect(int rx, int ry) {
+        if (ddSetting == null || selected == null) return null;
+        List<Settings.Setting> list = Settings.of(selected.id());
+        int i = -1;
+        for (int k = 0; k < list.size(); k++) if (list.get(k).key().equals(ddSetting.key())) i = k;
+        if (i < scroll || i >= scroll + VISIBLE) return null;
+        int sy = ry + 62 + (i - scroll) * SET_ROW;
+        int n = Math.min(ddSetting.options().length, DD_MAX);
+        int h = n * DD_ROW + 6;
+        int w = RP_W - 14 - 16;
+        int px = rx + 6 + 8;
+        int py = sy + 30;
+        boolean up = false;
+        if (py + h > ry + RP_H - 4) {
+            py = sy + 12 - h;
+            up = true;
+        }
+        return new int[]{px, py, w, h, n, up ? 1 : 0};
+    }
+
+    private void closeDropdown() {
+        ddOpen = false;
+    }
+
+    private void renderDropdown(DrawContext context, int rx, int ry, int mx, int my, float alpha, boolean live) {
+        ddAnim = approach(ddAnim, ddOpen ? 1f : 0f, 16);
+        if (!ddOpen && ddAnim < 0.01f) ddSetting = null;
+        int[] r = ddRect(rx, ry);
+        if (ddSetting == null || r == null) return;
+        int[] hit = ddRect(left() + RP_X, top() + RP_Y);
+        float p = easeOut(ddAnim);
+        int accent = c.accentColor();
+        float full = r[3];
+        float vis = full * p;
+        float off = r[5] == 1 ? (1 - p) * 8 : -(1 - p) * 8;
+        if (r[5] == 1) context.enableScissor(r[0] - 2, Math.round(r[1] + full - vis - 2), r[0] + r[2] + 2, r[1] + r[3] + 2);
+        else context.enableScissor(r[0] - 2, r[1] - 2, r[0] + r[2] + 2, Math.round(r[1] + vis + 2));
+        card(context, r[0], r[1] + off, r[2], r[3], 10, alpha * p, 0.3f);
+        String[] opts = ddSetting.options();
+        int cur = Settings.getInt(ddSetting.key());
+        ddScroll = Math.max(0, Math.min(Math.max(0, opts.length - r[4]), ddScroll));
+        for (int k = 0; k < r[4]; k++) {
+            int idx = ddScroll + k;
+            if (idx >= opts.length) break;
+            float ry2 = r[1] + off + 3 + k * DD_ROW;
+            boolean over = live && ddOpen && hit != null && inside(mx, my, hit[0], hit[1] + 3 + k * DD_ROW, hit[2], DD_ROW);
+            float hv = anim("dd." + ddSetting.key() + "." + idx, over ? 1 : 0, 18);
+            if (idx == cur) Glass.fill(context, r[0] + 3, ry2, r[2] - 6, DD_ROW - 2, 8, accent, 0.85f * alpha * p);
+            else if (hv > 0.01f) Glass.fill(context, r[0] + 3, ry2, r[2] - 6, DD_ROW - 2, 8, Theme.overlay(), 0.16f * hv * alpha * p);
+            fcentered(context, fit(opts[idx], r[2] - 16), r[0] + 3, r[2] - 6, Math.round(ry2) + 4, 0xFFFFFF, alpha * p);
+        }
+        if (opts.length > r[4]) {
+            float track = r[3] - 8;
+            float thumb = track * r[4] / opts.length;
+            float t0 = (track - thumb) * ddScroll / (opts.length - r[4]);
+            Glass.fill(context, r[0] + r[2] - 4, r[1] + off + 4 + t0, 2, thumb, 1, Theme.overlay(), 0.5f * alpha * p);
+        }
+        context.disableScissor();
+    }
+
+    /** Клик, пока список открыт: выбор варианта или закрытие. Всегда поглощает клик. */
+    private void clickDropdown(double mx, double my, int button) {
+        int[] r = ddRect(left() + RP_X, top() + RP_Y);
+        closeDropdown();
+        if (r == null || button != 0) return;
+        if (inside(mx, my, r[0], r[1] + 3, r[2], r[4] * DD_ROW)) {
+            int idx = ddScroll + (int) ((my - r[1] - 3) / DD_ROW);
+            if (idx >= 0 && idx < ddSetting.options().length) {
+                Settings.set(ddSetting.key(), idx);
+                if (ddSetting.key().equals("sounds.hit") || ddSetting.key().equals("sounds.crit")) Sounds.play(idx);
+            }
+        }
+    }
+
+    private int flyOpen = -1;
+    private float flyAnim;
+
+    /** Категории раздела: показываются, когда курсор наведён на вкладку слева. */
+    private static String[] categories(int sec) {
+        return switch (sec) {
+            case 0 -> TABS;
+            case 1 -> new String[]{"3D-модели"};
+            case 2 -> new String[]{"Вид меню"};
+            case 3 -> new String[]{"Друзья"};
+            default -> COS_TABS;
+        };
+    }
+
+    private String catName() {
+        return section == 0 ? TABS[tab] : section == 4 ? COS_TABS[cosTab] : categories(section)[0];
+    }
+
+    private void selectCos(int i) {
+        if (i == cosTab) return;
+        slideDir = i > cosTab ? 1 : -1;
+        cosTab = i;
+        pageTime = 0;
+        listPos = listScroll[idx()];
+        select(cosmetics.get(cosTab).get(0));
+    }
+
+    /** Плавно выдвигает список категорий под вкладкой, на которую наведён курсор. */
+    private void renderFlyout(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
+        int target = -1;
+        if (live) {
+            for (int i = 0; i < 5; i++) {
+                if (inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 30, SB_W - 12, 28)) target = i;
+            }
+            if (flyOpen >= 0 && flyAnim > 0.05f) {
+                int n = categories(flyOpen).length;
+                if (inside(mx, my, left() + SB_X + 4, top() + SB_Y + 6 + flyOpen * 30 + 28, SB_W - 8, n * 22 + 14)) target = flyOpen;
+            }
+        }
+        if (target >= 0 && target != flyOpen) {
+            if (flyAnim > 0.05f) flyAnim = Math.min(flyAnim, 0.25f);
+            flyOpen = target;
+        }
+        flyAnim = approach(flyAnim, target >= 0 ? 1f : 0f, 14);
+        if (flyOpen < 0 || flyAnim < 0.01f) return;
+        String[] cats = categories(flyOpen);
+        float p = easeOut(flyAnim);
+        int accent = c.accentColor();
+        int w = SB_W - 8;
+        int fx = x + SB_X + 4;
+        int fy = y + SB_Y + 6 + flyOpen * 30 + 30;
+        int full = cats.length * 22 + 10;
+        float vis = full * p;
+        context.enableScissor(fx - 2, fy - 2, fx + w + 2, Math.round(fy + vis + 2));
+        float off = -(1 - p) * 10;
+        card(context, fx, fy + off, w, full, 12, alpha * p, 0.3f);
+        int current = flyOpen == 0 ? tab : flyOpen == 4 ? cosTab : 0;
+        boolean isSec = flyOpen == section;
+        for (int k = 0; k < cats.length; k++) {
+            float ry = fy + off + 5 + k * 22;
+            boolean over = live && inside(mx, my, left() + SB_X + 8, top() + SB_Y + 6 + flyOpen * 30 + 32 + k * 22, SB_W - 16, 20);
+            float hv = anim("cat." + flyOpen + "." + k, over ? 1 : 0, 18);
+            if (isSec && k == current) Glass.fill(context, fx + 4, ry, w - 8, 20, 9, accent, 0.9f * alpha * p);
+            else if (hv > 0.01f) Glass.fill(context, fx + 4, ry, w - 8, 20, 9, Theme.overlay(), 0.14f * hv * alpha * p);
+            fcentered(context, cats[k], fx + 4, w - 8, Math.round(ry) + 6, 0xFFFFFF, alpha * p * (0.75f + 0.25f * Math.max(hv, isSec && k == current ? 1 : 0)));
+        }
+        context.disableScissor();
+    }
+
     private void selectTab(int next) {
         if (next == tab) return;
         slideDir = next > tab ? 1 : -1;
@@ -1183,6 +1350,8 @@ public class MenuScreen extends Screen {
 
     private void select(Toggle t) {
         selected = t;
+        ddOpen = false;
+        ddSetting = null;
         scroll = 0;
         scrollPos = 0;
         settingsTime = 0;
@@ -1207,6 +1376,10 @@ public class MenuScreen extends Screen {
         }
         int x = left();
         int y = top();
+        if (ddOpen && ddSetting != null) {
+            clickDropdown(mx, my, button);
+            return true;
+        }
         if (inside(mx, my, x, y, W, H)) {
             if (button == 0) clickChrome(mx, my, x, y);
             clickFunctions(mx, my, button);
@@ -1241,6 +1414,18 @@ public class MenuScreen extends Screen {
             return;
         }
         searchFocus = false;
+        if (flyOpen >= 0 && flyAnim > 0.5f) {
+            String[] cats = categories(flyOpen);
+            for (int k = 0; k < cats.length; k++) {
+                if (inside(mx, my, x + SB_X + 8, y + SB_Y + 6 + flyOpen * 30 + 32 + k * 22, SB_W - 16, 20)) {
+                    setSection(flyOpen);
+                    if (flyOpen == 0) selectTab(k);
+                    else if (flyOpen == 4) selectCos(k);
+                    return;
+                }
+            }
+            if (inside(mx, my, x + SB_X + 4, y + SB_Y + 6 + flyOpen * 30 + 28, SB_W - 8, cats.length * 22 + 14)) return;
+        }
         for (int i = 0; i < 5; i++) {
             if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 30, SB_W - 12, 28)) setSection(i);
         }
@@ -1251,23 +1436,6 @@ public class MenuScreen extends Screen {
             }
         }
         if (inside(mx, my, x + SB_X + 6, y + SB_Y + SB_H - 30, SB_W - 12, 22)) client.setScreen(new HudEditorScreen());
-        if (section == 4) {
-            int cw = (CT_W - 12) / COS_TABS.length;
-            for (int i = 0; i < COS_TABS.length; i++) {
-                if (inside(mx, my, x + CT_X + 6 + i * cw, y + CAT_Y + 24, cw, 20) && i != cosTab) {
-                    slideDir = i > cosTab ? 1 : -1;
-                    cosTab = i;
-                    pageTime = 0;
-                    listPos = listScroll[idx()];
-                    select(cosmetics.get(cosTab).get(0));
-                }
-            }
-        }
-        if (section == 0) {
-            for (int i = 0; i < TABS.length; i++) {
-                if (inside(mx, my, x + CT_X + 6 + i * TAB_W, y + CAT_Y + 24, TAB_W, 20)) selectTab(i);
-            }
-        }
     }
 
     private void clickFunctions(double mx, double my, int button) {
@@ -1307,13 +1475,11 @@ public class MenuScreen extends Screen {
             if (button == 0 && (s.type() == Settings.Type.COLOR || s.type() == Settings.Type.PALETTE)) {
                 openFeaturePicker(s);
             } else if (s.type() == Settings.Type.CHOICE && (button == 0 || button == 1)) {
-                // ЛКМ: следующий вариант, ПКМ: предыдущий
-                int step = button == 0 ? 1 : -1;
-                Settings.set(s.key(), Math.floorMod(Settings.getInt(s.key()) + step, s.options().length));
-                // выбранный звук сразу проигрывается, чтобы его можно было послушать
-                if (s.key().equals("sounds.hit") || s.key().equals("sounds.crit")) {
-                    Sounds.play(Settings.getInt(s.key()));
-                }
+                // клик открывает список всех вариантов, выбор — кликом по нужному
+                ddSetting = s;
+                ddOpen = true;
+                ddAnim = 0f;
+                ddScroll = Math.max(0, Settings.getInt(s.key()) - 3);
             } else if (button != 0) {
                 return;
             } else if (s.key().equals("keysFix.reset")) {
@@ -1346,6 +1512,15 @@ public class MenuScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
         if (closing || waitingKey || picker != null || slider != null || vertical == 0) return false;
         int dir = (int) Math.signum(vertical);
+        if (ddOpen && ddSetting != null) {
+            int[] r = ddRect(left() + RP_X, top() + RP_Y);
+            if (r != null && inside(mx, my, r[0], r[1], r[2], r[3])) {
+                ddScroll = Math.max(0, Math.min(Math.max(0, ddSetting.options().length - r[4]), ddScroll - dir));
+            } else {
+                closeDropdown();
+            }
+            return true;
+        }
         if (selected != null && inside(mx, my, left() + RP_X, top() + RP_Y, RP_W, RP_H)) {
             int max = Math.max(0, Settings.of(selected.id()).size() - VISIBLE);
             scroll = Math.max(0, Math.min(max, scroll - dir));

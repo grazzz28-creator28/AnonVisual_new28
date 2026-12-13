@@ -52,12 +52,52 @@ public final class Emotes {
                 && (mc.player.getVelocity().horizontalLengthSquared() > 0.004 || !mc.player.isOnGround())) current = -1;
     }
 
-    /** Запоминает состояние своего игрока, чтобы только оно получало позу. */
+    private static float offX, offZ;
+
+    /** Запоминает состояние своего игрока и задаёт визуальное движение модели (позиция в мире не меняется). */
     public static void mark(PlayerEntityRenderState state) {
+        offX = 0f;
+        offZ = 0f;
         if (current < 0) return;
         self = new WeakReference<>(state);
-        // танец: тело покачивается и поворачивается, а не стоит как столб
-        if (current == 1) state.bodyYaw += 28f * (float) Math.sin(time() * 3f);
+        // если игрок реально идёт, не двигаем модель сами
+        if (state.limbAmplitudeMultiplier > 0.15f) return;
+        float t = time();
+        float vx = 0f, vz = 0f;
+        float yaw = state.bodyYaw * (float) Math.PI / 180f;
+        if (current == 1 || current == 2) {
+            // танец / «ура»: бег по кругу
+            float r = current == 1 ? 0.7f : 1.1f, w = current == 1 ? 1.9f : 2.3f;
+            offX = r * (float) Math.sin(w * t);
+            offZ = r * (1f - (float) Math.cos(w * t));
+            vx = r * w * (float) Math.cos(w * t);
+            vz = r * w * (float) Math.sin(w * t);
+            state.bodyYaw = (float) Math.toDegrees(Math.atan2(-vx, vz));
+        } else if (current == 4) {
+            // аплодисменты: шаги из стороны в сторону
+            float a = 0.6f * (float) Math.sin(2.2f * t);
+            offX = -(float) Math.cos(yaw) * a;
+            offZ = -(float) Math.sin(yaw) * a;
+        } else if (current == 0) {
+            // приветствие: шаг вперёд-назад
+            float a = 0.5f * (float) Math.sin(1.6f * t);
+            offX = -(float) Math.sin(yaw) * a;
+            offZ = (float) Math.cos(yaw) * a;
+        } else {
+            return;
+        }
+        // ноги шагают, пока модель двигается
+        state.limbAmplitudeMultiplier = 0.9f;
+        state.limbFrequency = t * 4.5f;
+    }
+
+    /** Смещение модели в мировых осях для этого состояния (нулевое, если эмоция не играет). */
+    public static float offsetX(Object state) {
+        return current >= 0 && self.get() == state ? offX : 0f;
+    }
+
+    public static float offsetZ(Object state) {
+        return current >= 0 && self.get() == state ? offZ : 0f;
     }
 
     /** Подпрыгивание всей модели: dy в пикселях вверх. */
