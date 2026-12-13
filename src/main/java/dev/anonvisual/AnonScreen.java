@@ -80,9 +80,8 @@ public abstract class AnonScreen extends Screen {
             tabRect[i * 4 + 3] = bh;
             boolean active = i == tab;
             boolean over = UiKit.in(mx, my, bx, by, bw, bh);
-            if (active) UiKit.rr(c, bx, by, bw, bh, 9, 0xFFFFFF, in);
-            else if (over) UiKit.rr(c, bx, by, bw, bh, 9, 0xFFFFFF, 0.12f * in);
-            UiKit.text(c, textRenderer, names[i], (int) bx + 9, (int) by + 5, active ? 0x14102A : 0xE9E4FF, in);
+            if (active || over) UiKit.button(c, bx, by, bw, bh, 9, over ? 1f : 0f, in * (active ? 1f : 0.7f), active);
+            UiKit.text(c, textRenderer, names[i], (int) bx + 9, (int) by + 5, active ? 0xFFFFFF : 0xE9E4FF, in);
             x += (int) bw + 8;
         }
         // справа: время и настройки
@@ -91,7 +90,7 @@ public abstract class AnonScreen extends Screen {
         UiKit.text(c, textRenderer, clock, width - pad - cw, 15, 0xB9B2D8, in);
         float gx = width - pad - cw - 26;
         boolean gover = UiKit.in(mx, my, gx - 4, 8, 22, 22);
-        UiKit.rr(c, gx - 4, 8, 22, 22, 11, 0xFFFFFF, (gover ? 0.2f : 0.08f) * in);
+        UiKit.button(c, gx - 4, 8, 22, 22, 11, gover ? 1f : 0f, in, false);
         UiKit.gear(c, gx + 7, 19, 6, 0xFFFFFF, in);
     }
 

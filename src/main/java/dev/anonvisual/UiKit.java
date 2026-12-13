@@ -474,6 +474,29 @@ public final class UiKit {
         return Math.round(r * 255) << 16 | Math.round(g * 255) << 8 | Math.round(b * 255);
     }
 
+    /** Кнопка меню в выбранном стиле: Liquid Glass (стекло с бликом) или iOS (плотная заливка). strong: главная кнопка. */
+    public static void button(DrawContext c, float x, float y, float w, float h, float r, float hover, float a, boolean strong) {
+        Config cfg = AnonVisual.config;
+        int style = cfg == null ? 0 : cfg.menuButtons;
+        int acc = cfg == null ? 0x8B5CFF : cfg.menuColor;
+        r = Math.min(r, Math.min(w, h) / 2f);
+        rr(c, x - 1, y + 2.5f, w + 2, h + 2, Math.min(r + 1, (h + 2) / 2f), 0x000000, (style == 1 ? 0.34f : 0.2f) * a);
+        if (style == 0) {
+            int tint = strong ? mix(0xFFFFFF, acc, 0.5f) : 0xFFFFFF;
+            rr(c, x, y, w, h, r, tint, ((strong ? 0.34f : 0.12f) + 0.1f * hover) * a);
+            rr(c, x + 1, y + 1, w - 2, h * 0.5f, Math.min(r - 1, h * 0.25f), 0xFFFFFF, 0.1f * a);
+            float lw = Math.max(2f, w - r * 1.4f);
+            rr(c, x + (w - lw) / 2f, y + 0.5f, lw, 1.2f, 0.6f, 0xFFFFFF, (0.55f + 0.2f * hover) * a);
+            rr(c, x + (w - lw) / 2f, y + h - 1.7f, lw, 1f, 0.5f, 0xFFFFFF, 0.14f * a);
+            if (h >= 16f) circle(c, x + r * 0.85f, y + h * 0.27f, Math.max(0.8f, h * 0.045f), 0xFFFFFF, 0.55f * a);
+        } else {
+            int base = strong ? acc : 0x464658;
+            rr(c, x, y, w, h, r, base, (strong ? 0.97f : 0.9f) * a);
+            rr(c, x, y, w, h * 0.5f, Math.min(r, h * 0.25f), 0xFFFFFF, 0.07f * a);
+            if (hover > 0.01f) rr(c, x, y, w, h, r, 0xFFFFFF, 0.14f * hover * a);
+        }
+    }
+
     public static String clock() {
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
         String[] days = {"Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"};

@@ -11,6 +11,13 @@ public final class Friends {
 
     private Friends() {}
 
+    /** Показывать ли выбранные в визуалах скины на этом игроке: на себе всегда, на друзьях — если режим «Мне и друзьям». */
+    public static boolean shows(net.minecraft.entity.Entity player, int mode) {
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (player == mc.player) return true;
+        return mode == 1 && player != null && is(player.getName().getString());
+    }
+
     public static boolean is(String name) {
         if (name == null) return false;
         for (String f : AnonVisual.config.friends) if (f.equalsIgnoreCase(name)) return true;

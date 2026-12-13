@@ -25,6 +25,8 @@ import java.util.WeakHashMap;
 public final class CustomSword {
     private static final Map<PlayerEntityRenderState, Integer> CHOSEN = new WeakHashMap<>();
 
+    private static boolean FIRST;
+
     private CustomSword() {}
 
     public static boolean isSword(ItemStack stack) {
@@ -36,7 +38,7 @@ public final class CustomSword {
         if (knife >= 0) return knife; // нож из Cosmetics важнее меча из CustomSword
         if (!Extras.on("customSword")) return -1;
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (player != mc.player && Settings.getInt("customSword.who") != 1) return -1;
+        if (!(player instanceof net.minecraft.entity.Entity e) || !Friends.shows(e, Settings.getInt("customSword.who"))) return -1;
         int index = Settings.getInt("customSword.model");
         return ModelList.swordId(index) == null ? -1 : index;
     }
@@ -66,7 +68,13 @@ public final class CustomSword {
         if (index < 0) return false;
         matrices.push();
         display(matrices, true, left);
-        boolean ok = draw(index, matrices, vcp, light);
+        FIRST = true;
+        boolean ok;
+        try {
+            ok = draw(index, matrices, vcp, light);
+        } finally {
+            FIRST = false;
+        }
         matrices.pop();
         return ok;
     }
@@ -103,6 +111,7 @@ public final class CustomSword {
         m.scale(size, size, size);
         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45f));
         m.scale(-1f, -1f, 1f);
+        if (FIRST && id.startsWith("knife_")) KnifeInspect.pose(m);
         b.root().render(m, vc, light, OverlayTexture.DEFAULT_UV);
         m.pop();
         return true;

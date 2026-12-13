@@ -34,6 +34,9 @@ public final class HandShader {
         if (!Extras.on("handShader")) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null) return;
+        // нож из Cosmetics заменяет меч: узор на него не ложится
+        if (mc.player != null && CustomSword.isSword(mc.player.getMainHandStack())
+                && Cosmetics.knifeIndex(mc.player) >= 0) return;
 
         // дорисовываем всё, что ждёт в очереди, чтобы рука точно попала в кадр
         mc.getBufferBuilders().getEntityVertexConsumers().draw();

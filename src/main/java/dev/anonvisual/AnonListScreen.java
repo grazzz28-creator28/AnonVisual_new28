@@ -114,15 +114,15 @@ public abstract class AnonListScreen extends AnonScreen {
         String play = sel < n ? "Играть" : "Добавить";
         int pw = 120;
         boolean over = UiKit.in(mx, my, 14, y, pw, 26);
-        UiKit.rr(c, 14, y, pw, 26, 13, 0xFFFFFF, (over ? 1f : 0.92f) * da);
-        UiKit.centered(c, textRenderer, play, 14 + pw / 2, Math.round(y + 9), 0x14102A, da);
+        UiKit.button(c, 14, y, pw, 26, 13, over ? 1f : 0f, da, true);
+        UiKit.centered(c, textRenderer, play, 14 + pw / 2, Math.round(y + 9), 0xFFFFFF, da);
         if (sel < n) {
             String[] ex = extras(sel);
             float x = 14 + pw + 8;
             for (String label : ex) {
                 int w = UiKit.w(textRenderer, label) + 22;
                 boolean o = UiKit.in(mx, my, x, y, w, 26);
-                UiKit.rr(c, x, y, w, 26, 13, 0xFFFFFF, (o ? 0.22f : 0.1f) * da);
+                UiKit.button(c, x, y, w, 26, 13, o ? 1f : 0f, da, false);
                 UiKit.text(c, textRenderer, label, Math.round(x) + 11, Math.round(y) + 9, 0xE9E4FF, da);
                 x += w + 6;
             }

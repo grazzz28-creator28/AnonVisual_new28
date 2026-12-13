@@ -35,6 +35,7 @@ public class AnonVisual implements ClientModInitializer {
         Qol.register();
         Binds.register();
         Waypoints.register();
+        KnifeInspect.register();
         TargetEsp.register();
         CombatHud.register();
         FullBright.register();

@@ -45,9 +45,8 @@ public class AnonTitleScreen extends AnonScreen {
             float r = rad(i) * (1f + 0.08f * hover[i]);
             float y = cy() + (1f - ease) * 16f;
             float a = ease;
-            if (i == 1) UiKit.circle(c, cx(i), y, r + 6, 0x8B5CFF, 0.14f * a);
-            UiKit.circle(c, cx(i), y, r, i == 1 ? 0x6D4DD6 : 0x2B1D5A, (i == 1 ? 0.85f : 0.7f) * a + 0.15f * hover[i] * a);
-            UiKit.circle(c, cx(i), y, r - 2, i == 1 ? 0x7C5CE8 : 0x241850, 0.55f * a);
+            if (i == 1) UiKit.circle(c, cx(i), y, r + 6, AnonVisual.config.menuColor, 0.14f * a);
+            UiKit.button(c, cx(i) - r, y - r, r * 2, r * 2, AnonVisual.config.menuButtons == 1 ? r * 0.62f : r, hover[i], a, i == 1);
             icon(c, i, cx(i), y, r, a);
             UiKit.centered(c, textRenderer, LABELS[i], Math.round(cx(i)), Math.round(y + r + 8), 0xE9E4FF, a * (0.7f + 0.3f * hover[i]));
         }
@@ -57,13 +56,13 @@ public class AnonTitleScreen extends AnonScreen {
         String custom = "Custom";
         int cw = UiKit.w(textRenderer, custom) + 30;
         boolean co = UiKit.in(mx, my, 14, 10, cw, 20);
-        UiKit.rr(c, 14, 10, cw, 20, 10, 0xFFFFFF, (co ? 0.2f : 0.09f) * in);
+        UiKit.button(c, 14, 10, cw, 20, 10, co ? 1f : 0f, in, false);
         UiKit.circle(c, 25, 20, 4, AnonVisual.config.menuColor, in);
         UiKit.text(c, textRenderer, custom, 34, 15, 0xE9E4FF, in);
         String quit = "Выход";
         int qw = UiKit.w(textRenderer, quit);
         boolean qo = UiKit.in(mx, my, width - 14 - qw - 8, height - 26, qw + 16, 18);
-        UiKit.rr(c, width - 14 - qw - 8, height - 26, qw + 16, 18, 9, 0xFFFFFF, (qo ? 0.18f : 0.07f) * in);
+        UiKit.button(c, width - 14 - qw - 8, height - 26, qw + 16, 18, 9, qo ? 1f : 0f, in, false);
         UiKit.text(c, textRenderer, quit, width - 14 - qw, height - 21, 0xE9E4FF, in);
     }
 

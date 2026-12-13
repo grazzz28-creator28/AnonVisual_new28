@@ -1,0 +1,9 @@
+tex 64 64
+part sword - 0 0 0 0 0 0
+box sword 0 0 -1.5 -9 -0.5 3 9 1 0
+box sword 8 0 -1 -10 -0.5 2 1 1 0
+box sword 14 0 -0.5 -11 -0.5 1 1 1 0
+box sword 18 0 -1 -1 -1.5 2 1 1 0
+box sword 24 0 -1.5 0 -1.5 3 9 1 0
+box sword 32 0 -1.5 0 0.5 3 9 1 0
+box sword 40 0 -1 0 -0.5 2 8 1 0

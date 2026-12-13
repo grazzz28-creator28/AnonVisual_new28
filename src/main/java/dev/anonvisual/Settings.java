@@ -159,19 +159,20 @@ public final class Settings {
                 slider("speed", "Скорость узора", 0.2f, 3f, 0.1f, 1f));
         add("aspectRatio", choice("ratio", "Формат", 1, AspectMath.names()));
         add("customModels", choice("model", "Модель", 0, ModelList.names()),
-                choice("who", "Кому", 0, "Только мне", "Всем игрокам"));
+                choice("who", "Кому", 1, "Только мне", "Мне и друзьям"));
         add("customSword", choice("model", "Меч", 0, ModelList.swordNames()),
-                choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
+                choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
                 slider("size", "Размер модели", 0.4f, 2.5f, 0.05f, 1f),
                 toggle("editor", "Нарисовать свой меч", false));
-        add("capes", choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
+        add("capes", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
                 slider("swing", "Развевание", 0f, 2f, 0.1f, 1f));
-        add("knives", choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
+        add("knives", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
                 slider("size", "Размер ножа", 0.5f, 2f, 0.05f, 1f));
-        add("cars", choice("who", "Кому", 0, "Только мне", "Всем игрокам"),
-                toggle("spin", "Колёса крутятся", true));
+        add("cars", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
+                toggle("spin", "Колёса крутятся", true),
+                slider("size", "Размер машины", 0.6f, 2f, 0.05f, 1.3f));
         add("emotes", slider("duration", "Длительность, с", 2f, 15f, 1f, 5f),
-                toggle("stop", "Прерывать при движении", true));
+                toggle("stop", "Прерывать при движении", false));
         add("keysFix", toggle("reset", "Сбросить клавиши игры", false));
         add("customInventory", choice("style", "Стиль", 0, "Ликвид гласс", "Цвет", "Картинка"),
                 color(),

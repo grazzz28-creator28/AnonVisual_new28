@@ -20,6 +20,10 @@ public class AnonCustomScreen extends AnonScreen {
         if (client != null) client.setScreen(new AnonTitleScreen());
     }
 
+    private static final int PH = 244;
+    private static final int Y_COLOR = 34, Y_HUE = 80, Y_WALL = 98, Y_TILE = 112, Y_IMG = 144, Y_BTN = 168, Y_BT = 182, Y_DONE = 214;
+    private static final String[] BTN_STYLES = {"Liquid Glass", "iOS"};
+
     private int pw() {
         return Math.min(380, width - 30);
     }
@@ -29,7 +33,7 @@ public class AnonCustomScreen extends AnonScreen {
     }
 
     private int py() {
-        return Math.round(height * 0.16f);
+        return Math.max(6, (height - PH) / 2);
     }
 
     @Override
@@ -38,13 +42,12 @@ public class AnonCustomScreen extends AnonScreen {
         Config cfg = AnonVisual.config;
         int x = px(), y = py(), w = pw();
         float slide = (1f - in) * 12f;
-        UiKit.rr(c, x, y + slide, w, 232, 16, 0x0C0820, 0.72f * in);
-        UiKit.rr(c, x + 1, y + 1 + slide, w - 2, 230, 15, 0x1A1238, 0.5f * in);
-        UiKit.big(c, textRenderer, "Custom", x + 16, y + 12 + slide, 1.6f, 0xFFFFFF, in);
-        UiKit.text(c, textRenderer, "Цвет и обои главного меню", x + 16, y + 36 + (int) slide, 0xB9B2D8, in * 0.9f);
+        UiKit.rr(c, x, y + slide, w, PH, 16, 0x0C0820, 0.72f * in);
+        UiKit.rr(c, x + 1, y + 1 + slide, w - 2, PH - 2, 15, 0x1A1238, 0.5f * in);
+        UiKit.big(c, textRenderer, "Custom", x + 16, y + 8 + slide, 1.5f, 0xFFFFFF, in);
 
         // цвет
-        int cy = y + 60;
+        int cy = y + Y_COLOR;
         UiKit.text(c, textRenderer, "Цвет оформления", x + 16, cy, 0xE9E4FF, in);
         for (int i = 0; i < SWATCHES.length; i++) {
             float sx = x + 26 + i * 27;
@@ -53,7 +56,7 @@ public class AnonCustomScreen extends AnonScreen {
             UiKit.circle(c, sx, cy + 24, sel ? 9 : 10, SWATCHES[i], in);
         }
         // ползунок тона
-        float hx = x + 16, hy = cy + 44, hw = w - 32;
+        float hx = x + 16, hy = y + Y_HUE, hw = w - 32;
         UiKit.rr(c, hx - 1, hy - 1, hw + 2, 12, 6, 0xFFFFFF, 0.25f * in);
         for (int i = 0; i < 60; i++) {
             float x0 = hx + hw * i / 60f;
@@ -65,22 +68,21 @@ public class AnonCustomScreen extends AnonScreen {
         UiKit.circle(c, hx + hw * thumbH, hy + 5, 5, cfg.menuColor, in);
 
         // обои
-        int wy = cy + 74;
-        UiKit.text(c, textRenderer, "Обои", x + 16, wy, 0xE9E4FF, in);
+        UiKit.text(c, textRenderer, "Обои", x + 16, y + Y_WALL, 0xE9E4FF, in);
         int tw = (w - 32 - 4 * 8) / 5;
         for (int i = 0; i < 5; i++) {
             float tx = x + 16 + i * (tw + 8);
             boolean sel = cfg.menuWallpaper == i;
-            boolean over = UiKit.in(mx, my, tx, wy + 16, tw, 34);
-            if (sel) UiKit.rr(c, tx - 2, wy + 14, tw + 4, 38, 11, 0xC9B6FF, in);
-            UiKit.rr(c, tx, wy + 16, tw, 34, 9, UiKit.mix(0x000000, cfg.menuColor, over ? 0.35f : 0.22f), in);
-            UiKit.centered(c, textRenderer, MODES[i], Math.round(tx + tw / 2f), wy + 28, 0xFFFFFF, in);
+            boolean over = UiKit.in(mx, my, tx, y + Y_TILE, tw, 26);
+            if (sel) UiKit.rr(c, tx - 2, y + Y_TILE - 2, tw + 4, 30, 11, 0xC9B6FF, in);
+            UiKit.rr(c, tx, y + Y_TILE, tw, 26, 9, UiKit.mix(0x000000, cfg.menuColor, over ? 0.35f : 0.22f), in);
+            UiKit.centered(c, textRenderer, MODES[i], Math.round(tx + tw / 2f), y + Y_TILE + 9, 0xFFFFFF, in);
         }
         if (cfg.menuWallpaper == 3) {
             String label;
             if (images.isEmpty()) label = "Положи PNG в папку anonvisual/wallpapers";
             else label = cfg.menuImage.isEmpty() ? "Выбери картинку" : cfg.menuImage;
-            int ly = wy + 58;
+            int ly = y + Y_IMG;
             boolean l = UiKit.in(mx, my, x + 16, ly, 22, 20), r = UiKit.in(mx, my, x + w - 38, ly, 22, 20);
             UiKit.rr(c, x + 16, ly, 22, 20, 10, 0xFFFFFF, (l ? 0.25f : 0.1f) * in);
             UiKit.rr(c, x + w - 38, ly, 22, 20, 10, 0xFFFFFF, (r ? 0.25f : 0.1f) * in);
@@ -89,11 +91,27 @@ public class AnonCustomScreen extends AnonScreen {
             UiKit.centered(c, textRenderer, UiKit.fit(textRenderer, label, w - 100), x + w / 2, ly + 6, 0xE9E4FF, in);
         }
 
+        // стиль кнопок
+        UiKit.text(c, textRenderer, "Кнопки", x + 16, y + Y_BTN, 0xE9E4FF, in);
+        int bw = (w - 32 - 8) / 2;
+        for (int i = 0; i < 2; i++) {
+            float bx = x + 16 + i * (bw + 8);
+            boolean sel = cfg.menuButtons == i;
+            boolean over = UiKit.in(mx, my, bx, y + Y_BT, bw, 24);
+            if (sel) UiKit.rr(c, bx - 2, y + Y_BT - 2, bw + 4, 28, 14, 0xC9B6FF, in);
+            // кнопка показана в своём стиле независимо от выбранного
+            int saved = cfg.menuButtons;
+            cfg.menuButtons = i;
+            UiKit.button(c, bx, y + Y_BT, bw, 24, 12, over ? 1f : 0f, in, true);
+            cfg.menuButtons = saved;
+            UiKit.centered(c, textRenderer, BTN_STYLES[i], Math.round(bx + bw / 2f), y + Y_BT + 8, 0xFFFFFF, in);
+        }
+
         // кнопка «Готово»
-        int by = y + 196;
+        int by = y + Y_DONE;
         boolean over = UiKit.in(mx, my, x + w - 116, by, 100, 24);
-        UiKit.rr(c, x + w - 116, by, 100, 24, 12, 0xFFFFFF, (over ? 1f : 0.92f) * in);
-        UiKit.centered(c, textRenderer, "Готово", x + w - 66, by + 8, 0x14102A, in);
+        UiKit.button(c, x + w - 116, by, 100, 24, 12, over ? 1f : 0f, in, true);
+        UiKit.centered(c, textRenderer, "Готово", x + w - 66, by + 8, 0xFFFFFF, in);
         UiKit.text(c, textRenderer, "Esc назад", x + 16, by + 8, 0x8E86B8, in * 0.8f);
     }
 
@@ -120,7 +138,7 @@ public class AnonCustomScreen extends AnonScreen {
         if (button != 0) return false;
         Config cfg = AnonVisual.config;
         int x = px(), y = py(), w = pw();
-        int cy = y + 60;
+        int cy = y + Y_COLOR;
         for (int i = 0; i < SWATCHES.length; i++) {
             if (UiKit.in(mx, my, x + 26 + i * 27 - 12, cy + 12, 24, 24)) {
                 cfg.menuColor = SWATCHES[i];
@@ -128,15 +146,14 @@ public class AnonCustomScreen extends AnonScreen {
                 return true;
             }
         }
-        if (UiKit.in(mx, my, x + 10, cy + 40, w - 20, 18)) {
+        if (UiKit.in(mx, my, x + 10, y + Y_HUE - 4, w - 20, 18)) {
             dragHue = true;
             setHue(mx);
             return true;
         }
-        int wy = cy + 74;
         int tw = (w - 32 - 4 * 8) / 5;
         for (int i = 0; i < 5; i++) {
-            if (UiKit.in(mx, my, x + 16 + i * (tw + 8), wy + 16, tw, 34)) {
+            if (UiKit.in(mx, my, x + 16 + i * (tw + 8), y + Y_TILE, tw, 26)) {
                 cfg.menuWallpaper = i;
                 if (i == 3 && cfg.menuImage.isEmpty() && !images.isEmpty()) cfg.menuImage = images.get(0);
                 cfg.save();
@@ -144,7 +161,7 @@ public class AnonCustomScreen extends AnonScreen {
             }
         }
         if (cfg.menuWallpaper == 3 && !images.isEmpty()) {
-            int ly = wy + 58;
+            int ly = y + Y_IMG;
             int idx = Math.max(0, images.indexOf(cfg.menuImage));
             if (UiKit.in(mx, my, x + 16, ly, 22, 20)) {
                 cfg.menuImage = images.get((idx + images.size() - 1) % images.size());
@@ -157,7 +174,15 @@ public class AnonCustomScreen extends AnonScreen {
                 return true;
             }
         }
-        if (UiKit.in(mx, my, x + w - 116, y + 196, 100, 24)) {
+        int bw = (w - 32 - 8) / 2;
+        for (int i = 0; i < 2; i++) {
+            if (UiKit.in(mx, my, x + 16 + i * (bw + 8), y + Y_BT, bw, 24)) {
+                cfg.menuButtons = i;
+                cfg.save();
+                return true;
+            }
+        }
+        if (UiKit.in(mx, my, x + w - 116, y + Y_DONE, 100, 24)) {
             close();
             return true;
         }

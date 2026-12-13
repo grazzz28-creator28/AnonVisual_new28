@@ -42,7 +42,7 @@ public final class CustomModels {
     public static void mark(AbstractClientPlayerEntity player, PlayerEntityRenderState state) {
         if (!Extras.on("customModels")) return;
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (player != mc.player && Settings.getInt("customModels.who") != 1) return;
+        if (!Friends.shows(player, Settings.getInt("customModels.who"))) return;
         int index = Settings.getInt("customModels.model");
         if (ModelList.id(index) == null) return;
         synchronized (CHOSEN) {

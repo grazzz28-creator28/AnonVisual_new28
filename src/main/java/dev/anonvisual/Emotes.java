@@ -54,13 +54,27 @@ public final class Emotes {
 
     /** Запоминает состояние своего игрока, чтобы только оно получало позу. */
     public static void mark(PlayerEntityRenderState state) {
-        if (current >= 0) self = new WeakReference<>(state);
+        if (current < 0) return;
+        self = new WeakReference<>(state);
+        // танец: тело покачивается и поворачивается, а не стоит как столб
+        if (current == 1) state.bodyYaw += 28f * (float) Math.sin(time() * 3f);
+    }
+
+    /** Подпрыгивание всей модели: dy в пикселях вверх. */
+    private static void bob(PlayerEntityModel m, float dy) {
+        m.head.pivotY -= dy;
+        m.body.pivotY -= dy;
+        m.rightArm.pivotY -= dy;
+        m.leftArm.pivotY -= dy;
+        m.rightLeg.pivotY -= dy;
+        m.leftLeg.pivotY -= dy;
     }
 
     /** Вызывается после расчёта поз модели игрока. */
     public static void apply(PlayerEntityModel m, PlayerEntityRenderState state) {
         if (current < 0 || self.get() != state) return;
         float t = time();
+        boolean walking = state.limbAmplitudeMultiplier > 0.1f;
         switch (current) {
             case 0 -> { // помахать
                 m.rightArm.pitch = -2.7f;
@@ -75,8 +89,14 @@ public final class Emotes {
                 m.leftArm.pitch = -2.5f - s * 0.6f;
                 m.rightArm.roll = 0.3f;
                 m.leftArm.roll = -0.3f;
-                m.rightLeg.pitch = s * 0.6f;
-                m.leftLeg.pitch = -s * 0.6f;
+                bob(m, Math.abs((float) Math.sin(t * 6f)) * 1.5f);
+                m.body.roll = s * 0.1f;
+                if (!walking) {
+                    m.rightLeg.pitch = s * 0.8f;
+                    m.leftLeg.pitch = -s * 0.8f;
+                    m.rightLeg.roll = 0.1f + Math.max(0f, s) * 0.2f;
+                    m.leftLeg.roll = -0.1f - Math.max(0f, -s) * 0.2f;
+                }
             }
             case 2 -> { // ура
                 float s = (float) Math.sin(t * 10f) * 0.15f;
@@ -85,6 +105,11 @@ public final class Emotes {
                 m.rightArm.roll = 0.2f + s;
                 m.leftArm.roll = -0.2f - s;
                 m.head.pitch = -0.3f;
+                bob(m, Math.abs((float) Math.sin(t * 5f)) * 2f);
+                if (!walking) {
+                    m.rightLeg.pitch = -0.2f;
+                    m.leftLeg.pitch = 0.2f;
+                }
             }
             case 3 -> { // поклон
                 float p = 0.7f * Math.abs((float) Math.sin(Math.PI * t / 2.5));
@@ -106,6 +131,8 @@ public final class Emotes {
                 m.leftArm.pitch = -1.4f;
                 m.rightArm.yaw = -s;
                 m.leftArm.yaw = s;
+                m.body.yaw = (float) Math.sin(t * 7f) * 0.08f;
+                bob(m, Math.abs((float) Math.sin(t * 7f)) * 0.5f);
             }
             default -> { // честь
                 m.rightArm.pitch = -2.4f;

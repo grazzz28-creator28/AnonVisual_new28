@@ -715,7 +715,23 @@ public class MenuScreen extends Screen {
             String name = fit(t.name(), TILE_W - 10);
             fcentered(context, name, tx, TILE_W, ty + 8 - Math.round(hover * 1.5f), on > 0.5f ? accent : 0xFFFFFF, a);
             int line = 0;
-            for (String part : wrap(t.info(), (TILE_W - 12) / 0.7f, 3)) {
+            if (section == 4) {
+                // Cosmetics: вместо пояснения показываем, как это выглядит
+                UiKit.Tex prev = preview(t.id());
+                if (prev != null) {
+                    int ih = TILE_H - 26;
+                    int iw = Math.min(TILE_W - 10, Math.round(ih * 160f / 96f));
+                    ih = Math.round(iw * 96f / 160f);
+                    int ix = tx + (TILE_W - iw) / 2;
+                    int iy = ty + 22 + (TILE_H - 26 - ih) / 2 - Math.round(hover * 1.5f);
+                    float sc = 1f + 0.06f * hover;
+                    int dw = Math.round(iw * sc), dh = Math.round(ih * sc);
+                    context.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, prev.id(),
+                            ix - (dw - iw) / 2, iy - (dh - ih) / 2, 0f, 0f, dw, dh, prev.w(), prev.h(), prev.w(), prev.h(),
+                            UiKit.argb(0xFFFFFF, a));
+                }
+            }
+            for (String part : section == 4 ? List.<String>of() : wrap(t.info(), (TILE_W - 12) / 0.7f, 3)) {
                 float pw = fw(part) * 0.7f;
                 bigText(context, part, Math.round(tx + (TILE_W - pw) / 2f), ty + 24 + line * 9, 0.7f, 0xB4B9D0, a);
                 line++;
@@ -1105,6 +1121,20 @@ public class MenuScreen extends Screen {
         }
         r.add(emotes);
         return r;
+    }
+
+    private static final Map<String, UiKit.Tex> PREVIEWS = new HashMap<>();
+
+    /** Картинка «как выглядит» для плитки Cosmetics (assets/anonvisual/textures/gui/cos/ID.png). */
+    private static UiKit.Tex preview(String id) {
+        if (PREVIEWS.containsKey(id)) return PREVIEWS.get(id);
+        UiKit.Tex tex = null;
+        try (java.io.InputStream in = MenuScreen.class.getResourceAsStream("/assets/anonvisual/textures/gui/cos/" + id + ".png")) {
+            if (in != null) tex = UiKit.register(net.minecraft.util.Identifier.of("anonvisual", "cosprev_" + id), in);
+        } catch (Exception ignored) {
+        }
+        PREVIEWS.put(id, tex);
+        return tex;
     }
 
     private List<List<Toggle>> withoutModels() {

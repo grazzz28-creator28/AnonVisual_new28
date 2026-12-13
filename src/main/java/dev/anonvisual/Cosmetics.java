@@ -26,15 +26,18 @@ public final class Cosmetics {
     public static final String[] CAPE_INFO = {"Фиолетовый плащ со звездой", "Огненный плащ с языками пламени",
             "Ледяной плащ с кристаллами", "Радужный плащ", "Тёмный плащ со звёздами", "Королевский алый плащ"};
 
-    public static final String[] KNIFE_IDS = {"tactic", "gold", "neon", "frost", "crimson", "dagger"};
-    public static final String[] KNIFE_NAMES = {"Tactical Knife", "Golden Knife", "Neon Knife", "Frost Knife", "Crimson Knife", "Dagger"};
-    public static final String[] KNIFE_INFO = {"Стальной тактический нож", "Золотой нож", "Неоновый нож",
-            "Ледяной нож", "Багровый нож", "Длинный кинжал с золотой гардой"};
+    public static final String[] KNIFE_IDS = {"butterfly", "karambit", "bayonet", "flip", "tanto", "bowie", "butterfly_red", "karambit_blue", "karambit_steel"};
+    public static final String[] KNIFE_NAMES = {"Butterfly", "Karambit", "Bayonet", "Flip Knife", "Tanto", "Bowie", "Red Web Butterfly", "Sapphire Karambit", "Marble Karambit"};
+    public static final String[] KNIFE_INFO = {"Нож-бабочка с фиолетовой рукоятью", "Изогнутый керамбит с кольцом",
+            "Штык-нож с долом", "Складной нож с золотым клинком", "Танто со скошенным остриём",
+            "Широкий боуи с латунной гардой", "Красный клинок с паутиной, чёрные рукояти", "Синий мраморный керамбит", "Стальной мраморный керамбит"};
 
-    public static final String[] CAR_IDS = {"sedan", "sport", "jeep", "retro"};
-    public static final String[] CAR_NAMES = {"Sedan", "Sports Car", "Jeep", "Retro Car"};
-    public static final String[] CAR_INFO = {"Синий кабриолет вокруг игрока", "Красный спорткар со спойлером",
-            "Зелёный джип с дугой", "Жёлтая ретро-машина"};
+    public static final String[] CAR_IDS = {"gclass", "mercedes", "bmw", "audi", "lambo", "bugatti", "porsche", "ferrari", "tesla", "rolls"};
+    public static final String[] CAR_NAMES = {"Mercedes G-Class", "Mercedes AMG", "BMW M4", "Audi RS", "Lamborghini",
+            "Bugatti", "Porsche 911", "Ferrari", "Tesla", "Rolls-Royce"};
+    public static final String[] CAR_INFO = {"Гелик: коробка, запаска, багажник на крыше", "Серебристый седан AMG",
+            "Синее купе с «ноздрями»", "Красная Audi с крупной решёткой", "Жёлтый низкий клин", "Синий гиперкар с подковой",
+            "Оранжевый 911", "Красная Ferrari", "Белая Tesla без решётки", "Чёрный Rolls-Royce с высокой решёткой"};
 
     public static final String[] EMOTE_NAMES = {"Wave", "Dance", "Cheer", "Bow", "Clap", "Salute"};
     public static final String[] EMOTE_INFO = {"Помахать рукой", "Танец", "Поднять руки вверх", "Поклон",
@@ -59,7 +62,7 @@ public final class Cosmetics {
     }
 
     private static boolean allowed(Object player, String category) {
-        return player == MinecraftClient.getInstance().player || Settings.getInt(category + ".who") == 1;
+        return player instanceof net.minecraft.entity.Entity e && Friends.shows(e, Settings.getInt(category + ".who"));
     }
 
     /** Нож для руки: индекс 100 и больше, чтобы отличать от мечей. */
@@ -80,6 +83,11 @@ public final class Cosmetics {
             synchronized (CHOSEN) {
                 CHOSEN.put(state, new int[]{cape, car});
             }
+        }
+        if (car >= 0) {
+            // от 3-го лица виден только автомобиль: тело игрока прячем (от 1-го лица рисуются обычные руки)
+            state.invisible = true;
+            state.invisibleToPlayer = true;
         }
         if (player == MinecraftClient.getInstance().player) Emotes.mark(state);
     }
@@ -124,6 +132,13 @@ public final class Cosmetics {
         }
         Identifier tex = Identifier.of("anonvisual", "textures/entity/model3d/" + id + ".png");
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucent(tex));
+        float size = Settings.get("cars.size");
+        matrices.push();
+        // увеличиваем от земли (в модели земля на высоте 24 пикселя)
+        matrices.translate(0f, 24f / 16f, 0f);
+        matrices.scale(size, size, size);
+        matrices.translate(0f, -24f / 16f, 0f);
         b.root().render(matrices, vc, light, OverlayTexture.DEFAULT_UV);
+        matrices.pop();
     }
 }
