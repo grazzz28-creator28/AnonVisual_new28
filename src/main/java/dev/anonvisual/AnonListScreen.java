@@ -6,6 +6,7 @@ import net.minecraft.client.gui.DrawContext;
 public abstract class AnonListScreen extends AnonScreen {
     protected int sel;
     private float scroll;
+    private int lastSel = -1;
     private final float[] scale = new float[512];
     private int lastMx = -1, lastMy = -1;
 
@@ -70,6 +71,13 @@ public abstract class AnonListScreen extends AnonScreen {
             lastMx = mx;
             lastMy = my;
             hoverSelect(mx, my);
+        }
+        if (sel != lastSel) {
+            if (lastSel >= 0 && client != null) {
+                client.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(
+                        net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.7f + 0.05f * (sel % 4), 0.45f));
+            }
+            lastSel = sel;
         }
         for (int i = 0; i <= n; i++) scale[i] = approach(scale[i], i == sel ? 1f : 0.78f, 12f);
         float stride = tileSize() * 0.78f + 10;

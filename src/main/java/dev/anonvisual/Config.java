@@ -62,6 +62,10 @@ public class Config {
     public List<Waypoint> waypoints = new ArrayList<>();
     // команда или сообщение для функции Auto Command
     public String autoCommand = "";
+    /** Кастомизация меню: цвет, обои (0 лучи, 1 сетка, 2 аврора, 3 картинка) и имя файла картинки. */
+    public int menuColor = 0x8B5CFF;
+    public int menuWallpaper = 0;
+    public String menuImage = "";
     public java.util.List<String> friends = new java.util.ArrayList<>();
     public int accent = 0;
     // цвета, выбранные в палитре

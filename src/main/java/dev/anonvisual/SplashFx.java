@@ -76,7 +76,8 @@ public final class SplashFx {
                     }
                 }
             }
-            if (positive >= 2 && completeField != null) {
+            // при запуске игры время старта остаётся -1, а время завершения > 0 только после конца загрузки
+            if (positive >= 1 && completeField != null) {
                 complete = true;
                 // не даём обычной заставке закончиться раньше нашей: держим «только что загрузилось»
                 if (!fading && t >= T_END) {

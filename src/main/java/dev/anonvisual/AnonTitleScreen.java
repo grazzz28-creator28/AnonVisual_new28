@@ -53,6 +53,13 @@ public class AnonTitleScreen extends AnonScreen {
         }
 
         UiKit.text(c, textRenderer, "AnonVisual", 14, height - 20, 0x8E86B8, in * 0.8f);
+        // вкладка Custom в углу
+        String custom = "Custom";
+        int cw = UiKit.w(textRenderer, custom) + 30;
+        boolean co = UiKit.in(mx, my, 14, 10, cw, 20);
+        UiKit.rr(c, 14, 10, cw, 20, 10, 0xFFFFFF, (co ? 0.2f : 0.09f) * in);
+        UiKit.circle(c, 25, 20, 4, AnonVisual.config.menuColor, in);
+        UiKit.text(c, textRenderer, custom, 34, 15, 0xE9E4FF, in);
         String quit = "Выход";
         int qw = UiKit.w(textRenderer, quit);
         boolean qo = UiKit.in(mx, my, width - 14 - qw - 8, height - 26, qw + 16, 18);
@@ -85,6 +92,10 @@ public class AnonTitleScreen extends AnonScreen {
                 else client.setScreen(new AnonServersScreen());
                 return true;
             }
+        }
+        if (UiKit.in(mx, my, 14, 10, UiKit.w(textRenderer, "Custom") + 30, 20)) {
+            client.setScreen(new AnonCustomScreen());
+            return true;
         }
         String quit = "Выход";
         int qw = UiKit.w(textRenderer, quit);
