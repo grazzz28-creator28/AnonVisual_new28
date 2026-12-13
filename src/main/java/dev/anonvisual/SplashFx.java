@@ -25,6 +25,12 @@ public final class SplashFx {
     private static boolean done;
     private static float shown;
     private static Field[] longs, floats;
+    private static Field completeField;
+    private static boolean fading;
+    private static long fadeStart;
+    /** Когда начинается выход: анимация успевает дойти до вспышки и тёмной сцены. */
+    private static final float T_END = 7.3f;
+    private static final float FADE_TIME = 1.8f;
 
     /** Точки лица эмблемы в сетке 64x64: x * 64 + y. К ним собираются частицы. */
     private static final int[] PTS = {2713,1368,1696,2453,1961,2601,1888,2538,1626,2900,1897,2773,1507,1426,2898,2534,1830,2086,2335,1702,1490,1235,1624,1954,1362,2529,1761,2662,2215,1454,1491,1429,1361,2269,1106,1504,2021,1708,1698,2706,2778,2079,2840,1687,2770,1434,1516,2961,2834,2333,1363,2204,1828,1178,2835,2144,1579,2272,2838,1509,1569,2017,1428,1517,2456,1767,2518,2467,2342,1112,1958,2271,2409,2661,2457,1302,2206,2592,1568,2540,2963,2474,2669,2452,1450,1171,2011,1957,1242,1618,2643,1447,2708,1495,2406,2542,1554,2142,1233,2469,2020,1513,2151,2208,2412,1559,1433,1176,1510,2541,2149,1573,2596,1625,2602,2336,1497,1110,2471,2905,1700,1555,2714,2139,2516,2402,2407,2400,2153,1508,2085,1686,1365,1619,2657,2517,2278,2965,1453,1685,1642,2014,1960,1109,1431,1707,2331,1894,2275,1644,2332,2273,2024,2334,1710,1512,1105,1237,1572,1635,1451,2583,2650,2593,1827,1575,1577,1820,1238,1496,2211,1367,1823,1769,2532,2212,1755,1819,1703,2466,2535,1886,1768,1578,2604,1760,1364,1511,1821,1682,2776,1442,2015,2401,1637,1636,2141,2477,2772,2606,2080,2140,1441,1303,2277,2513,1560,2390,2387,2455,2841,2075,1822,2594,1236,2203,1955,1444,2150,2595,2899,1557,2967,2580,2148,2458,1446,2019,2012,2774,2394,1617,2771,1306,2025,1505,2391,2968,2077,1948,2337,1169,2451,2213,1430,2476,1681,1366,1639,1558,2644,1494,1241,1621,1704,2656,1765,2280,2478,2470,1299,2649,2663,2581,2147,2837,2833,1172,2710,2472,1758,1449,1640,1107,1493,2013,2646,1766,1369,1956,1705,1885,2709,2343,1239,2665,2582,1824,2341,1556,2577,2087,2468,2584,2711,2084,1576,2645,1498,2389,1305,2520,1950,1623,2414,2408,2450,1892,2449,1440,2473,1701,1114,2270,2393,2386,1833,2146,1763,2404,2214,1177,1826,1643,1425,1445,2081,2712,2599,2664,2536,2344,2670,1831,1757,2903,2216,1891,2515,2465,2537,2659,1514,2464,2078,2522,1638,2388,1370,1113,2585,2410,2964,2647,1571,1688,1832,1174,2769,1697,2530,2707,2962,1297,2904,1641,1111,1952,1240,1581,1689,2082,2668,2586,1298,1699,1646,1234,1108,1884,2217,2392,2385,2539,1756,2642,2777,1427,2207,1580,2143,2666,1300,1432,2775,2088,2339,1622,1764,2475,2579,1506,1570,1889,1561,1893,1301,1829,1515,2605,1304,2641,2660,2521,2667,1896,2267,2018,1633,2969,1634,2842,2016,2076,1706,1518,1959,1949,2340,1645,2454,1632,1684,2897,1683,1562,1620,2205,1762,1448,1574,1883,2268,2279,2405,2906,2597,2338,1582,2839,2281,2152,2705,2023,2648,1170,2210,2598,1173,2514,1895,2276,1553,2022,2970,2528,2345,1452,2403,2902,2836,2089,2531,1947,1951,2145,2413,1825,1709,2533,2901,2966,2209,2519,1759,2600,2411,1489,1443,2578,1890,2083,1887,2658,2603,1690,1492,1953,2274,1175};
@@ -64,14 +70,37 @@ public final class SplashFx {
                 long v = field.getLong(overlay);
                 if (v > 0) {
                     positive++;
-                    max = Math.max(max, v);
+                    if (v > max) {
+                        max = v;
+                        completeField = field;
+                    }
                 }
             }
-            if (positive >= 2) {
+            if (positive >= 2 && completeField != null) {
                 complete = true;
-                float f = (now - max) / 1000f;
-                fade = f < 1f ? 1f : 1f - Math.min(1f, f - 1f);
-                if (f >= 2f) done = true;
+                // не даём обычной заставке закончиться раньше нашей: держим «только что загрузилось»
+                if (!fading && t >= T_END) {
+                    fading = true;
+                    fadeStart = now;
+                }
+                if (fading) {
+                    float p = (now - fadeStart) / (FADE_TIME * 1000f);
+                    ctx.fill(0, 0, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), 0xFF000000);
+                    net.minecraft.client.gui.screen.Screen screen = MinecraftClient.getInstance().currentScreen;
+                    if (screen != null) {
+                        try {
+                            screen.render(ctx, 0, 0, 0f);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (p >= 1f) {
+                        completeField.setLong(overlay, now - 2500);
+                        done = true;
+                        return;
+                    }
+                    fade = 1f - UiKit.ease(p);
+                }
+                completeField.setLong(overlay, now);
             }
             if (floats.length > 0) progress = floats[0].getFloat(overlay);
         } catch (Throwable e) {
@@ -121,11 +150,7 @@ public final class SplashFx {
     }
 
     private static void disc(DrawContext c, int cx, int cy, int r, int rgb, float a) {
-        if (a <= 0.004f) return;
-        for (int dy = -r; dy <= r; dy++) {
-            int half = (int) Math.sqrt(r * r - dy * dy);
-            c.fill(cx - half, cy + dy, cx + half, cy + dy + 1, argb(rgb, a));
-        }
+        UiKit.circle(c, cx, cy, r, rgb, a);
     }
 
     private static void loadEmblem() {
@@ -134,7 +159,9 @@ public final class SplashFx {
         try (InputStream in = SplashFx.class.getResourceAsStream("/assets/anonvisual/textures/gui/splash_emblem.png")) {
             if (in == null) return;
             NativeImage image = NativeImage.read(in);
-            MinecraftClient.getInstance().getTextureManager().registerTexture(EMBLEM, new NativeImageBackedTexture(image));
+            NativeImageBackedTexture tex = new NativeImageBackedTexture(image);
+            tex.setFilter(true, false);
+            MinecraftClient.getInstance().getTextureManager().registerTexture(EMBLEM, tex);
             emblemOk = true;
         } catch (Throwable e) {
             emblemOk = false;
@@ -178,8 +205,7 @@ public final class SplashFx {
                 float x = (((hash(i * 5) - t * 0.004f * (0.3f + hash(i + 2))) % 1f) + 1f) % 1f * w;
                 float y = ((hash(i * 5 + 1) + t * 0.006f * (0.3f + hash(i + 3))) % 1f) * h;
                 float tw = 0.3f + 0.7f * (0.5f + 0.5f * (float) Math.sin(t * 2f + i * 1.3f));
-                int sz = Math.max(1, Math.round(u * (1f + hash(i) * 0.8f)));
-                rect(c, x, y, x + sz, y + sz, 0xDCD7FF, 0.55f * tw * sc * fade);
+                                UiKit.circle(c, x, y, 0.4f + hash(i) * 0.5f, 0xDCD7FF, 0.6f * tw * sc * fade);
             }
         }
 
@@ -201,8 +227,8 @@ public final class SplashFx {
                 float ty = cy + ((p % 64) / 64f - 0.5f) * size0 + (hash(i + 60) - 0.5f) * 1.6f;
                 float x = px + (tx - px) * ci;
                 float y = py + (ty - py) * ci;
-                int sz = Math.max(1, Math.round(u * (0.9f + hash(i + 7) * 1.1f)));
-                rect(c, x, y, x + sz, y + sz, mix(0xB9A6FF, 0xFFFFFF, ci), vis * (0.55f + 0.45f * hash(i + 9)) * fade);
+                float sz = u * (0.8f + hash(i + 7) * 1.0f);
+                UiKit.circle(c, x, y, sz * 0.5f + 0.15f, mix(0xB9A6FF, 0xFFFFFF, ci), vis * (0.55f + 0.45f * hash(i + 9)) * fade);
             }
             float bf = (1f - ease((t - 1.8f) / 0.9f)) * ease((t - 1.5f) / 0.2f);
             for (int k = 6; k >= 1; k--) {

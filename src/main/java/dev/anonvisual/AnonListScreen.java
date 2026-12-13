@@ -7,13 +7,12 @@ public abstract class AnonListScreen extends AnonScreen {
     protected int sel;
     private float scroll;
     private final float[] scale = new float[512];
-    private long lastClick;
-    private int lastClickIndex = -2;
+    private int lastMx = -1, lastMy = -1;
 
     protected AnonListScreen(String title, int tab, int sel) {
         super(title, tab);
         this.sel = sel;
-        java.util.Arrays.fill(scale, 0.8f);
+        java.util.Arrays.fill(scale, 0.78f);
     }
 
     protected abstract int count();
@@ -67,8 +66,13 @@ public abstract class AnonListScreen extends AnonScreen {
     protected void content(DrawContext c, int mx, int my, float in) {
         int n = count();
         sel = Math.max(0, Math.min(n, sel));
-        for (int i = 0; i <= n; i++) scale[i] = approach(scale[i], i == sel ? 1f : 0.8f, 14f);
-        float stride = tileSize() * 0.8f + 10;
+        if (mx != lastMx || my != lastMy) {
+            lastMx = mx;
+            lastMy = my;
+            hoverSelect(mx, my);
+        }
+        for (int i = 0; i <= n; i++) scale[i] = approach(scale[i], i == sel ? 1f : 0.78f, 12f);
+        float stride = tileSize() * 0.78f + 10;
         float want = Math.max(0f, 14 + sel * stride + tileSize() - (width - 40));
         scroll = approach(scroll, want, 10f);
 
@@ -115,12 +119,27 @@ public abstract class AnonListScreen extends AnonScreen {
                 x += w + 6;
             }
         }
-        UiKit.text(c, textRenderer, "← → выбор   Enter играть   Esc назад", 14, height - 20, 0x8E86B8, da * 0.8f);
+        UiKit.text(c, textRenderer, "Наведи курсор на плитку, клик — играть   Esc назад", 14, height - 20, 0x8E86B8, da * 0.8f);
+    }
+
+    /** Выбор по курсору: плитка под мышью расширяется, остальные уменьшаются. Расчёт по итоговой раскладке, чтобы не дрожало. */
+    private void hoverSelect(int mx, int my) {
+        int T = tileSize();
+        if (my < rowY() - 6 || my > rowY() + T + 6) return;
+        float x = 14 - scroll;
+        for (int i = 0; i <= count(); i++) {
+            float size = T * (i == sel ? 1f : 0.78f);
+            if (mx >= x && mx < x + size + 10) {
+                if (mx < x + size) sel = i;
+                return;
+            }
+            x += size + 10;
+        }
     }
 
     private void drawTile(DrawContext c, int i, float x, float y, float size, float a) {
         int n = count();
-        float r = size * 0.22f;
+        float r = size * 0.26f;
         boolean selected = i == sel;
         if (i == n) {
             if (selected) UiKit.rr(c, x - 3, y - 3, size + 6, size + 6, r + 3, 0xC9B6FF, a);
@@ -131,12 +150,13 @@ public abstract class AnonListScreen extends AnonScreen {
             return;
         }
         int col = UiKit.PALETTE[Math.abs(title(i).hashCode()) % UiKit.PALETTE.length];
+        int bg = UiKit.mix(col, 0x000000, 0.25f);
         if (selected) UiKit.rr(c, x - 3, y - 3, size + 6, size + 6, r + 3, 0xC9B6FF, a);
-        UiKit.rr(c, x, y, size, size, r, UiKit.mix(col, 0x000000, 0.25f), a);
+        UiKit.rr(c, x, y, size, size, r, bg, a);
         UiKit.Tex tex = icon(i);
         if (tex != null) {
-            float pad = size * 0.08f;
-            UiKit.drawTex(c, tex, x + pad, y + pad, size - pad * 2, a);
+            float pad = size * 0.07f;
+            UiKit.drawTexRounded(c, tex, x + pad, y + pad, size - pad * 2, r - pad * 0.6f, bg, a);
         } else {
             String s = title(i).isEmpty() ? "?" : title(i).substring(0, 1).toUpperCase();
             UiKit.bigCentered(c, textRenderer, s, x + size / 2f, y + size / 2f - size / 5.5f, size / 22f, 0xFFFFFF, a);
@@ -152,12 +172,8 @@ public abstract class AnonListScreen extends AnonScreen {
         for (int i = 0; i <= n; i++) {
             float size = T * scale[i];
             if (UiKit.in(mx, my, xs[i], rowY() + (T - size) / 2f, size, size)) {
-                long now = System.currentTimeMillis();
-                boolean twice = i == lastClickIndex && now - lastClick < 400;
-                lastClick = now;
-                lastClickIndex = i;
-                sel = i;
-                if (twice) activate();
+                if (i == sel) activate();
+                else sel = i;
                 return true;
             }
         }

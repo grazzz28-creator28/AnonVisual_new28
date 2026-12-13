@@ -92,28 +92,100 @@ public final class UiKit {
 
     // ---------------------------------------------------------------- фигуры
 
-    /** Скруглённый прямоугольник из заливок: тело и полосы по углам. */
+    // Фигуры рисуются текстурой со сглаженным кругом (билинейная фильтрация) в сетке 1/16 пикселя интерфейса,
+    // поэтому края гладкие при любом масштабе интерфейса и плитки плавно меняют размер.
+    private static final float K = 16f;
+    private static final Identifier CIRCLE = Identifier.of("anonvisual", "ui_circle");
+    private static final Identifier CIRCLE_INV = Identifier.of("anonvisual", "ui_circle_inv");
+    private static boolean shapesTried, shapesOk;
+
+    private static boolean shapes() {
+        if (shapesTried) return shapesOk;
+        shapesTried = true;
+        try {
+            for (int pass = 0; pass < 2; pass++) {
+                net.minecraft.client.texture.NativeImage img = new net.minecraft.client.texture.NativeImage(64, 64, true);
+                for (int y = 0; y < 64; y++) {
+                    for (int x = 0; x < 64; x++) {
+                        int hit = 0;
+                        for (int sy = 0; sy < 4; sy++) {
+                            for (int sx = 0; sx < 4; sx++) {
+                                double dx = x + (sx + 0.5) / 4 - 32, dy = y + (sy + 0.5) / 4 - 32;
+                                if (dx * dx + dy * dy <= 32 * 32) hit++;
+                            }
+                        }
+                        int alpha = Math.round(hit * 255f / 16f);
+                        if (pass == 1) alpha = 255 - alpha;
+                        img.setColorArgb(x, y, alpha << 24 | 0xFFFFFF);
+                    }
+                }
+                net.minecraft.client.texture.NativeImageBackedTexture tex = new net.minecraft.client.texture.NativeImageBackedTexture(img);
+                tex.setFilter(true, false);
+                tex.setClamp(true);
+                mc().getTextureManager().registerTexture(pass == 0 ? CIRCLE : CIRCLE_INV, tex);
+            }
+            shapesOk = true;
+        } catch (Throwable e) {
+            shapesOk = false;
+        }
+        return shapesOk;
+    }
+
+    private static void corners(DrawContext c, Identifier tex, int W, int H, int R, int col) {
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, tex, 0, 0, 0f, 0f, R, R, 32, 32, 64, 64, col);
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, tex, W - R, 0, 32f, 0f, R, R, 32, 32, 64, 64, col);
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, tex, 0, H - R, 0f, 32f, R, R, 32, 32, 64, 64, col);
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, tex, W - R, H - R, 32f, 32f, R, R, 32, 32, 64, 64, col);
+    }
+
+    /** Скруглённый прямоугольник со сглаженными краями. */
     public static void rr(DrawContext c, float fx, float fy, float fw, float fh, float fr, int rgb, float a) {
-        if (a <= 0.004f) return;
-        int x = Math.round(fx), y = Math.round(fy), w = Math.round(fw), h = Math.round(fh);
-        if (w <= 0 || h <= 0) return;
-        int r = Math.max(0, Math.min(Math.round(fr), Math.min(w, h) / 2));
+        if (a <= 0.004f || fw <= 0.05f || fh <= 0.05f) return;
         int col = argb(rgb, a);
-        if (r == 0) {
-            c.fill(x, y, x + w, y + h, col);
-            return;
+        int W = Math.round(fw * K), H = Math.round(fh * K);
+        int R = Math.round(Math.max(0f, Math.min(fr, Math.min(fw, fh) / 2f)) * K);
+        c.getMatrices().push();
+        c.getMatrices().translate(fx, fy, 0);
+        c.getMatrices().scale(1f / K, 1f / K, 1f);
+        if (R <= 1 || !shapes()) {
+            c.fill(0, 0, W, H, col);
+        } else {
+            c.fill(R, 0, W - R, H, col);
+            if (H > 2 * R) {
+                c.fill(0, R, R, H - R, col);
+                c.fill(W - R, R, W, H - R, col);
+            }
+            corners(c, CIRCLE, W, H, R, col);
         }
-        c.fill(x, y + r, x + w, y + h - r, col);
-        for (int i = 0; i < r; i++) {
-            double dy = r - i - 0.5;
-            int inset = r - (int) Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
-            c.fill(x + inset, y + i, x + w - inset, y + i + 1, col);
-            c.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, col);
-        }
+        c.getMatrices().pop();
     }
 
     public static void circle(DrawContext c, float cx, float cy, float r, int rgb, float a) {
-        rr(c, cx - r, cy - r, r * 2, r * 2, r, rgb, a);
+        if (a <= 0.004f || r <= 0.05f) return;
+        if (!shapes()) {
+            c.fill(Math.round(cx - r), Math.round(cy - r), Math.round(cx + r), Math.round(cy + r), argb(rgb, a));
+            return;
+        }
+        int D = Math.round(r * 2 * K);
+        c.getMatrices().push();
+        c.getMatrices().translate(cx - r, cy - r, 0);
+        c.getMatrices().scale(1f / K, 1f / K, 1f);
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, CIRCLE, 0, 0, 0f, 0f, D, D, 64, 64, 64, 64, argb(rgb, a));
+        c.getMatrices().pop();
+    }
+
+    /** Картинка со скруглёнными углами: углы закрашиваются цветом фона плитки. */
+    public static void drawTexRounded(DrawContext c, Tex tex, float x, float y, float size, float r, int bgRgb, float a) {
+        if (tex == null) return;
+        c.getMatrices().push();
+        c.getMatrices().translate(x, y, 0);
+        c.getMatrices().scale(1f / K, 1f / K, 1f);
+        int S = Math.round(size * K);
+        int R = Math.round(Math.max(0f, Math.min(r, size / 2f)) * K);
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, tex.id(), 0, 0, 0f, 0f, S, S,
+                tex.w(), tex.h(), tex.w(), tex.h(), argb(0xFFFFFF, a));
+        if (R > 1 && shapes()) corners(c, CIRCLE_INV, S, S, R, argb(bgRgb, a));
+        c.getMatrices().pop();
     }
 
     /** Шестерёнка: кольцо и зубцы. */
@@ -151,14 +223,12 @@ public final class UiKit {
                 }
             }
         }
-        float u = h / 270f;
         for (int i = 0; i < 140; i++) {
             float x = (((hash(i * 5) - t * 0.004f * (0.3f + hash(i + 2))) % 1f) + 1f) % 1f * w;
             float y = ((hash(i * 5 + 1) + t * 0.006f * (0.3f + hash(i + 3))) % 1f) * h;
             float tw = 0.3f + 0.7f * (0.5f + 0.5f * (float) Math.sin(t * 2f + i * 1.3f));
-            int sz = Math.max(1, Math.round(u * (1f + hash(i) * 0.8f)));
-            int xi = Math.round(x), yi = Math.round(y);
-            c.fill(xi, yi, xi + sz, yi + sz, argb(0xDCD7FF, 0.55f * tw));
+            float rad = 0.35f + hash(i) * 0.5f;
+            circle(c, x, y, rad, 0xDCD7FF, 0.6f * tw);
         }
     }
 
@@ -176,7 +246,9 @@ public final class UiKit {
         try {
             net.minecraft.client.texture.NativeImage image = net.minecraft.client.texture.NativeImage.read(in);
             int w = image.getWidth(), h = image.getHeight();
-            mc().getTextureManager().registerTexture(id, new net.minecraft.client.texture.NativeImageBackedTexture(image));
+            net.minecraft.client.texture.NativeImageBackedTexture tex = new net.minecraft.client.texture.NativeImageBackedTexture(image);
+            tex.setFilter(true, false);
+            mc().getTextureManager().registerTexture(id, tex);
             return new Tex(id, w, h);
         } catch (Throwable e) {
             return null;
