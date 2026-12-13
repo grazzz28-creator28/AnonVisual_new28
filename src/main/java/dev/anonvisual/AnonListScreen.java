@@ -75,7 +75,7 @@ public abstract class AnonListScreen extends AnonScreen {
         if (sel != lastSel) {
             if (lastSel >= 0 && client != null) {
                 client.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(
-                        net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK, 1.7f + 0.05f * (sel % 4), 0.45f));
+                        net.minecraft.sound.SoundEvents.UI_BUTTON_CLICK.value(), 1.7f + 0.05f * (sel % 4), 0.45f));
             }
             lastSel = sel;
         }
