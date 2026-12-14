@@ -112,6 +112,7 @@ public final class CustomSword {
         Identifier tex = Identifier.of("anonvisual", "textures/entity/model3d/" + id + ".png");
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucent(tex));
         m.push();
+        if (FIRST && id.startsWith("knife_")) KnifeInspect.offset(m);
         m.scale(size, size, size);
         m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45f));
         m.scale(-1f, -1f, 1f);

@@ -72,7 +72,9 @@ public final class EspShapes {
         if (fade <= 0.001) return;
         // при появлении маркер сжимается к цели, после удара ненадолго расширяется
         double spread = (1 + 0.55 * (1 - Scene.easeOut(fade))) * (1 + 0.14 * pulse);
-        if (style == CIRCLE) {
+        if (style >= EspStyles.DISCHARGE) {
+            EspStyles.draw(d, style, x, y, z, width, height, size, time, fade, pulse, colors);
+        } else if (style == CIRCLE) {
             circle(d, x, y, z, (width * 0.8 + 0.2) * size * spread, height, time, fade, colors);
         } else if (style == SQUARE) {
             square(d, x, y, z, width, height, size * spread, time, fade, colors);

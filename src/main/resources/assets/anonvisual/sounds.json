@@ -88,5 +88,15 @@
     "sounds": [
       "anonvisual:ding"
     ]
+  },
+  "death_tank": {
+    "sounds": [
+      "anonvisual:death_tank"
+    ]
+  },
+  "death_wasted": {
+    "sounds": [
+      "anonvisual:death_wasted"
+    ]
   }
 }

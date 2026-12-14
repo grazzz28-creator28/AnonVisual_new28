@@ -8,6 +8,6 @@
              "InventoryScreenMixin", "CreativeScreenMixin", "CreativeAccess", "FreeLookEntityMixin", "PlayerEntityModelMixin", "PlayerEmoteMoveMixin",
     "SplashOverlayMixin",
     "ScreenSwapMixin",
-    "FreeLookCameraMixin", "SkyRenderingMixin", "ContainerScreenMixin"],
+    "FreeLookCameraMixin", "SmoothCameraMixin", "ItemPhysicsMixin", "PlayerListHudMixin", "ChatHudMixin", "SkyRenderingMixin", "ContainerScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }

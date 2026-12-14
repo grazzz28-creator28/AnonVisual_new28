@@ -179,6 +179,8 @@ public final class Settings {
                 slider("opacity", "Плотность", 0.2f, 1f, 0.05f, 0.7f),
                 choice("slots", "Ячейки", 0, "Круглые", "Квадрат", "Без фона"),
                 toggle("folder", "Папка с картинкой", false));
+        add("deathSound", choice("sound", "Звук", 0, "New Tank (Carti)", "Wasted (GTA)"),
+                slider("volume", "Громкость", 0.1f, 1f, 0.1f, 1f));
         add("sounds", choice("hit", "Обычный удар", 1, SoundList.names()),
                 choice("crit", "Критический удар", 4, SoundList.names()),
                 slider("volume", "Громкость", 0.1f, 1f, 0.1f, 0.7f),
@@ -195,7 +197,7 @@ public final class Settings {
                 slider("thickness", "Толщина", 1, 3, 1, 2));
         hud("reach", toggle("dot", "Точка слева", true));
         add("pet", color(), slider("size", "Размер", 0.6f, 2f, 0.1f, 1f));
-        add("targetEsp", choice("view", "Стиль", 0, "Призраки", "Круг", "Квадрат"),
+        add("targetEsp", choice("view", "Стиль", 0, "Призраки", "Круг", "Квадрат", "Разряд", "Молнии", "Души", "Скобы", "Звёзды", "Цепи", "Стрижи", "Железная пыль", "Рой", "Нимб", "Волны", "Трещины", "Лепестки"),
                 choice("palette", "Набор цветов", 0, "По здоровью", "Голубой", "Розовый", "Фиолетовый",
                         "Мятный", "Закат", "Океан", "Золото", "Радуга", "Свой цвет"),
                 color(), slider("size", "Размер", 0.6f, 1.6f, 0.1f, 1f),
@@ -203,6 +205,18 @@ public final class Settings {
                 slider("hold", "После удара, сек", 0, 6, 0.5f, 3),
                 toggle("players", "Игроки", true),
                 toggle("mobs", "Мобы", true));
+        add("customHitBox", color(), slider("width", "Толщина", 1, 6, 1, 2),
+                slider("range", "Дальность", 8, 64, 4, 32),
+                toggle("eye", "Линия глаз", false),
+                toggle("players", "Игроки", true),
+                toggle("animals", "Животные", true),
+                toggle("hostile", "Враждебные мобы", false));
+        add("shaderEsp", choice("view", "Вид", 0, "Огонь", "Каркас", "Стекло"), color(),
+                slider("range", "Дальность", 8, 64, 4, 32),
+                toggle("halo", "Нимб над головой", true),
+                toggle("players", "Игроки", true),
+                toggle("mobs", "Мобы", false));
+        add("smoothF5", slider("speed", "Скорость", 0.5f, 2f, 0.1f, 1f));
         hud("cooldowns", toggle("bar", "Полоска", true));
         add("bowCharge", color(), toggle("text", "Проценты", true));
         add("arrowTrail", color(), slider("size", "Размер", 0.3f, 2f, 0.1f, 0.8f),

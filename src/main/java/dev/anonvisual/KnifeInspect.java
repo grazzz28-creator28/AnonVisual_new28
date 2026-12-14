@@ -19,6 +19,9 @@ import java.util.Map;
  */
 public final class KnifeInspect {
     private static final float DURATION = 3.6f, DRAW = 1.0f;
+    public static final String[] ANIMS = {"Осмотр", "Кручение", "Подброс", "Жонглёж", "Обеими руками", "Обратный хват"};
+    private static final float[] LEN = {3.6f, 2.6f, 2.2f, 3.4f, 3.6f, 3.0f};
+    private static int anim = 0, cur = 0;
     private static long start = -1L;
     private static boolean draw;
     private static boolean wasSword;
@@ -45,6 +48,10 @@ public final class KnifeInspect {
                 if (holding) {
                     start = System.nanoTime();
                     draw = false;
+                    mc.inGameHud.setOverlayMessage(net.minecraft.text.Text.literal("Анимация: " + ANIMS[anim]), false);
+                    // следующее нажатие G запустит следующую анимацию
+                    anim = (anim + 1) % ANIMS.length;
+                    cur = (anim + ANIMS.length - 1) % ANIMS.length;
                 }
             }
         });
@@ -62,7 +69,7 @@ public final class KnifeInspect {
     private static boolean active() {
         float t = time();
         if (t < 0) return false;
-        if (t > (draw ? DRAW : DURATION)) {
+        if (t > (draw ? DRAW : LEN[cur])) {
             start = -1L;
             return false;
         }
@@ -79,7 +86,7 @@ public final class KnifeInspect {
         ModelPart a = parts.get("hA"), b = parts.get("hB");
         if (a == null || b == null) return;
         float ra = 0f, rb = 0f;
-        if (CustomSword.first() && !draw && active()) {
+        if (CustomSword.first() && !draw && (cur == 0 || cur == 1) && active()) {
             float t = time();
             // 0.6 с на каждое движение: A закрывается, B закрывается, затем оба раскрываются в обратную сторону
             float[] seg = {0.2f, 0.8f, 1.4f, 2.0f, 2.6f, 3.2f};
@@ -106,6 +113,31 @@ public final class KnifeInspect {
             float p = t / DRAW;
             m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(70f * (1f - ease(p))));
             m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(360f * ease(p)));
+        } else if (cur == 1) {
+            // кручение вокруг рукояти, как на пальце
+            float p = t / LEN[1];
+            float env = (float) Math.sin(pi * Math.min(1f, p));
+            m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(30f * env));
+            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(1440f * ease(p)));
+        } else if (cur == 2 || cur == 3) {
+            // подброс и поимка: кувырки в воздухе (подъём делает offset)
+            float p = t / LEN[cur];
+            float flips = cur == 2 ? 2f : 4f;
+            m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(360f * flips * ease(p)));
+            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(20f * (float) Math.sin(p * pi * 2f)));
+        } else if (cur == 4) {
+            // нож держат перед собой на двух руках: поднят, слегка покачивается, лезвие повёрнуто к зрителю
+            float p = t / LEN[4];
+            float env = ease(Math.min(1f, p * 4f)) * ease(Math.min(1f, (1f - p) * 4f));
+            m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-35f * env));
+            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(35f * env + 25f * (float) Math.sin(p * pi * 2f) * env));
+            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(8f * (float) Math.sin(p * pi * 5f) * env));
+        } else if (cur == 5) {
+            // переворот в обратный хват и обратно
+            float p = t / LEN[5];
+            float env = ease(Math.min(1f, p * 3f)) * ease(Math.min(1f, (1f - p) * 3f));
+            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180f * env));
+            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(30f * (float) Math.sin(p * pi * 4f) * env));
         } else if (id.startsWith("knife_spiked")) {
             // бросок: кувырок вперёд и вращение вокруг клинка, затем поимка
             float p = t / DURATION;
@@ -127,5 +159,23 @@ public final class KnifeInspect {
             m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(720f * ease(p)));
         }
         m.translate(0f, -4f / 16f, 0f);
+    }
+
+    /** Сдвиг ножа в пространстве предмета в руке (до поворотов модели): подброс, подъём, выдвижение вперёд. */
+    public static void offset(MatrixStack m) {
+        if (draw || !active()) return;
+        float t = time();
+        float pi = (float) Math.PI;
+        if (cur == 2) {
+            float p = t / LEN[2];
+            m.translate(0f, 1.1f * (float) Math.sin(pi * Math.min(1f, p)), 0f);
+        } else if (cur == 3) {
+            float p = t / LEN[3];
+            m.translate(0f, 0.95f * Math.abs((float) Math.sin(pi * 2f * Math.min(1f, p))), 0f);
+        } else if (cur == 4) {
+            float p = t / LEN[4];
+            float env = ease(Math.min(1f, p * 4f)) * ease(Math.min(1f, (1f - p) * 4f));
+            m.translate(-0.25f * env, 0.3f * env, 0f);
+        }
     }
 }

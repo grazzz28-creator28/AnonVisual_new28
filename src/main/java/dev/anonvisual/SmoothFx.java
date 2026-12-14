@@ -268,6 +268,8 @@ public final class SmoothFx {
         Winter.render(draw, mc, now);
         ambient(draw, mc, now, dt);
         TargetEsp.render(draw, mc, now, delta, dt);
+        ShaderEsp.render(draw, mc, now, delta);
+        CustomHitBox.render(draw, mc, delta);
         blockOverlay(draw, mc, now, camera);
         SCENE.draw(draw, now);
 

@@ -695,10 +695,17 @@ public class MenuScreen extends Screen {
             if (row < first - 1 || row > first + ROWS_VIS) continue;
             Toggle t = list.get(i);
             float p = easeOut((pageTime - Math.max(0, row - first) * 0.05f - col * 0.025f) / 0.24f);
-            float a = alpha * p;
+            // плавное появление при прокрутке: у нижнего и верхнего края плитки проявляются и чуть сдвигаются
+            float relY = (row - listPos) * (TILE_H + TILE_GAP);
+            float viewH = FN_H - 29;
+            float edge = (TILE_H + TILE_GAP) * 1.3f;
+            float fIn = Math.max(0f, Math.min(1f, (viewH - relY) / edge));
+            float fTop = Math.max(0f, Math.min(1f, (relY + TILE_H) / edge));
+            float vis = easeOut(Math.min(fIn, fTop));
+            float a = alpha * p * vis;
             if (a < 0.02f) continue;
             int tx = px + 8 + col * (TILE_W + TILE_GAP) + Math.round((1 - p) * 24 * slideDir);
-            int ty = py + 26 + Math.round((row - listPos) * (TILE_H + TILE_GAP));
+            int ty = py + 26 + Math.round(relY) + Math.round((1 - fIn) * 14);
             float hover = anim("hover." + t.id(), i == hovered ? 1 : 0, 18);
             float on = anim("on." + t.id(), t.get().getAsBoolean() ? 1 : 0, 16);
             boolean chosen = selected != null && selected.id().equals(t.id());
@@ -1249,6 +1256,7 @@ public class MenuScreen extends Screen {
     }
 
     private int flyOpen = -1;
+    private int flyWant = -1;
     private float flyAnim;
 
     /** Категории раздела: показываются, когда курсор наведён на вкладку слева. */
@@ -1275,18 +1283,9 @@ public class MenuScreen extends Screen {
         select(cosmetics.get(cosTab).get(0));
     }
 
-    /** Плавно выдвигает список категорий под вкладкой, на которую наведён курсор. */
+    /** Плавно выдвигает список категорий под вкладкой, на которую нажали. */
     private void renderFlyout(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
-        int target = -1;
-        if (live) {
-            for (int i = 0; i < 5; i++) {
-                if (inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 30, SB_W - 12, 28)) target = i;
-            }
-            if (flyOpen >= 0 && flyAnim > 0.05f) {
-                int n = categories(flyOpen).length;
-                if (inside(mx, my, left() + SB_X + 4, top() + SB_Y + 6 + flyOpen * 30 + 28, SB_W - 8, n * 22 + 14)) target = flyOpen;
-            }
-        }
+        int target = live ? flyWant : -1;
         if (target >= 0 && target != flyOpen) {
             if (flyAnim > 0.05f) flyAnim = Math.min(flyAnim, 0.25f);
             flyOpen = target;
@@ -1427,7 +1426,10 @@ public class MenuScreen extends Screen {
             if (inside(mx, my, x + SB_X + 4, y + SB_Y + 6 + flyOpen * 30 + 28, SB_W - 8, cats.length * 22 + 14)) return;
         }
         for (int i = 0; i < 5; i++) {
-            if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 30, SB_W - 12, 28)) setSection(i);
+            if (inside(mx, my, x + SB_X + 6, y + SB_Y + 6 + i * 30, SB_W - 12, 28)) {
+                setSection(i);
+                flyWant = flyWant == i ? -1 : i;
+            }
         }
         for (int i = 0; i <= Config.ACCENTS.length; i++) {
             if (inside(mx, my, x + SB_X + 8 + i * 16, y + SB_Y + 171, 16, 16)) {
