@@ -7,7 +7,7 @@ import java.util.List;
 /** Custom: цвет фона и обои главного меню. Узор остаётся тем же, меняется только цвет. */
 public class AnonCustomScreen extends AnonScreen {
     private static final int[] SWATCHES = {0x8B5CFF, 0x3D7BFF, 0x2FC8E8, 0x2FD08A, 0xE8B84A, 0xFF4D5E, 0xFF5CB8, 0x9AA0B8};
-    private static final String[] MODES = {"Лучи", "Сетка", "Аврора", "Фото", "Глаз"};
+    private static final String[] MODES = {"Лучи", "Сетка", "Аврора", "Фото", "Глаз", "FHD"};
     private boolean dragHue;
     private List<String> images;
 
@@ -69,8 +69,8 @@ public class AnonCustomScreen extends AnonScreen {
 
         // обои
         UiKit.text(c, textRenderer, "Обои", x + 16, y + Y_WALL, 0xE9E4FF, in);
-        int tw = (w - 32 - 4 * 8) / 5;
-        for (int i = 0; i < 5; i++) {
+        int tw = (w - 32 - (MODES.length - 1) * 8) / MODES.length;
+        for (int i = 0; i < MODES.length; i++) {
             float tx = x + 16 + i * (tw + 8);
             boolean sel = cfg.menuWallpaper == i;
             boolean over = UiKit.in(mx, my, tx, y + Y_TILE, tw, 26);
@@ -151,8 +151,8 @@ public class AnonCustomScreen extends AnonScreen {
             setHue(mx);
             return true;
         }
-        int tw = (w - 32 - 4 * 8) / 5;
-        for (int i = 0; i < 5; i++) {
+        int tw = (w - 32 - (MODES.length - 1) * 8) / MODES.length;
+        for (int i = 0; i < MODES.length; i++) {
             if (UiKit.in(mx, my, x + 16 + i * (tw + 8), y + Y_TILE, tw, 26)) {
                 cfg.menuWallpaper = i;
                 if (i == 3 && cfg.menuImage.isEmpty() && !images.isEmpty()) cfg.menuImage = images.get(0);

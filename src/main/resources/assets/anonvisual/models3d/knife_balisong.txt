@@ -1,13 +1,25 @@
-tex 96 96
+tex 128 128
 part sword - 0 0 0 0 0 0
 part hA sword 0 1 0 0 0 0
 part hB sword 0 1 0 0 0 0
-box sword 0 0 -2 -10 -0.5 4 10 1 0
-box sword 10 0 -1.5 -11 -0.5 3 1 1 0
-box sword 18 0 -1 -12 -0.5 2 1 1 0
-box sword 24 0 0 -13 -0.5 1 1 1 0
-box sword 28 0 -1.5 -1 -1 3 2 2 0
-box sword 38 0 -0.5 1 -1 1 1 2 0
-box hA 44 0 -2 -1 -3 4 12 1 0
-box hB 54 0 -2 -1 2 4 12 1 0
-box hA 64 0 -1 10 -3 2 2 1 0
+box sword 0 0 -2 -1 -0.5 4 1 1 0
+box sword 10 0 -2 -2 -0.5 4 1 1 0
+box sword 20 0 -2 -3 -0.5 4 1 1 0
+box sword 30 0 -2 -4 -0.5 4 1 1 0
+box sword 40 0 -2 -5 -0.5 4 1 1 0
+box sword 50 0 -2 -6 -0.5 4 1 1 0
+box sword 60 0 -2 -7 -0.5 4 1 1 0
+box sword 70 0 -2 -8 -0.5 4 1 1 0
+box sword 80 0 -2 -9 -0.5 4 1 1 0
+box sword 90 0 -1.5 -10 -0.5 4 1 1 0
+box sword 100 0 -1 -11 -0.5 3 1 1 0
+box sword 108 0 -0.5 -12 -0.5 2 1 1 0
+box sword 114 0 0 -13 -0.5 1 1 1 0
+box sword 118 0 -1.5 0 -1 3 1 2 0
+box sword 0 3 -0.5 1 -1 1 1 2 0
+box hA 6 3 -2 -1 -3 4 12 1 0
+box hB 16 3 -2 -1 2 4 12 1 0
+box hA 26 3 -1 11 -3 2 1 1 0
+box hB 32 3 -1 11 2 2 1 1 0
+box hA 38 3 -1.5 -1 -2 3 1 1 0
+box hB 46 3 -1.5 -1 1 3 1 1 0

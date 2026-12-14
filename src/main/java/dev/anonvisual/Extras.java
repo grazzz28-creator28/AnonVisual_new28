@@ -38,6 +38,8 @@ public final class Extras {
             new Feature(5, "speedLines", "Линии скорости", "Штрихи по краям при быстром беге", false),
             new Feature(5, "itemPopup", "Название предмета", "Стеклянная капсула при смене", false),
             new Feature(5, "levelUp", "Новый уровень", "Баннер, когда растёт опыт", false),
+            new Feature(3, "tntTimer", "TNT Timer", "Время до взрыва над зажжённым динамитом", false),
+            new Feature(7, "hitRange", "HitRange", "Круг под игроками показывает радиус удара", false),
             new Feature(7, "customHitBox", "CustomHitBox", "Рамки хитбоксов игроков и животных", false),
             new Feature(7, "shaderEsp", "ShaderESP", "Заливка или каркас тел игроков, нимб над головой", false),
             new Feature(7, "targetEsp", "TargetESP", "Маркер на цели под прицелом", false),

@@ -39,7 +39,7 @@ public final class CustomHitBox {
             double fade = Math.min(1, (range - dist) / 6.0);
             box(d, b, width, rgb, 0.95 * fade);
             if (eye) {
-                double y = at.y + le.getStandingEyeHeight();
+                double y = at.y + (le.getEyeY() - le.getY());
                 line(d, b.minX, y, b.minZ, b.maxX, y, b.minZ, width, 0xFF4040, fade);
                 line(d, b.maxX, y, b.minZ, b.maxX, y, b.maxZ, width, 0xFF4040, fade);
                 line(d, b.maxX, y, b.maxZ, b.minX, y, b.maxZ, width, 0xFF4040, fade);

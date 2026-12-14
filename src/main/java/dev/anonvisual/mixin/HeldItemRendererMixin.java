@@ -50,8 +50,8 @@ public class HeldItemRendererMixin {
 
         float size = 1f, x = 0f, y = -drop, z = 0f, rotX = 0f, rotY = 0f, rotZ = 0f;
         if (custom) {
-            // при включённых «одинаковых руках» вторая берёт настройки основной
-            String p = main || Settings.on("hands.same") ? "hands.main" : "hands.off";
+            // если включено «Обе руки одинаково», вторая берёт настройки основной
+            String p = main || Settings.on("hands.link") ? "hands.main" : "hands.off";
             size = Settings.get(p + "Size");
             x += Settings.get(p + "X") * side;
             y += Settings.get(p + "Y");

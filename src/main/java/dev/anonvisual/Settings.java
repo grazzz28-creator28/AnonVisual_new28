@@ -78,21 +78,21 @@ public final class Settings {
                 toggle("keepClouds", "Не менять облака", false),
                 toggle("keepParticles", "Не менять частицы", false));
 
-        add("hands", slider("mainSize", "Основная: размер", 0.3f, 2f, 0.05f, 1f),
-                slider("mainX", "Основная: в сторону", -1f, 1f, 0.02f, 0f),
-                slider("mainY", "Основная: высота", -1f, 1f, 0.02f, 0f),
-                slider("mainZ", "Основная: дальность", -0.5f, 1.5f, 0.02f, 0f),
-                slider("mainRotX", "Основная: наклон X", -180, 180, 5, 0),
-                slider("mainRotY", "Основная: поворот Y", -180, 180, 5, 0),
-                slider("mainRotZ", "Основная: поворот Z", -180, 180, 5, 0),
-                toggle("same", "Вторая как основная", true),
-                slider("offSize", "Вторая: размер", 0.3f, 2f, 0.05f, 1f),
-                slider("offX", "Вторая: в сторону", -1f, 1f, 0.02f, 0f),
-                slider("offY", "Вторая: высота", -1f, 1f, 0.02f, 0f),
-                slider("offZ", "Вторая: дальность", -0.5f, 1.5f, 0.02f, 0f),
-                slider("offRotX", "Вторая: наклон X", -180, 180, 5, 0),
-                slider("offRotY", "Вторая: поворот Y", -180, 180, 5, 0),
-                slider("offRotZ", "Вторая: поворот Z", -180, 180, 5, 0));
+        add("hands", slider("mainSize", "Правая (основная): размер", 0.3f, 2f, 0.05f, 1f),
+                slider("mainX", "Правая (основная): в сторону", -1f, 1f, 0.02f, 0f),
+                slider("mainY", "Правая (основная): высота", -1f, 1f, 0.02f, 0f),
+                slider("mainZ", "Правая (основная): дальность", -0.5f, 1.5f, 0.02f, 0f),
+                slider("mainRotX", "Правая (основная): наклон X", -180, 180, 5, 0),
+                slider("mainRotY", "Правая (основная): поворот Y", -180, 180, 5, 0),
+                slider("mainRotZ", "Правая (основная): поворот Z", -180, 180, 5, 0),
+                toggle("link", "Обе руки одинаково", false),
+                slider("offSize", "Левая (вторая): размер", 0.3f, 2f, 0.05f, 1f),
+                slider("offX", "Левая (вторая): в сторону", -1f, 1f, 0.02f, 0f),
+                slider("offY", "Левая (вторая): высота", -1f, 1f, 0.02f, 0f),
+                slider("offZ", "Левая (вторая): дальность", -0.5f, 1.5f, 0.02f, 0f),
+                slider("offRotX", "Левая (вторая): наклон X", -180, 180, 5, 0),
+                slider("offRotY", "Левая (вторая): поворот Y", -180, 180, 5, 0),
+                slider("offRotZ", "Левая (вторая): поворот Z", -180, 180, 5, 0));
 
         hud("supplies", toggle("empty", "Показывать нулевые", false));
         hudMany("betterNear", slider("range", "Радиус поиска, блоков", 8, 128, 4, 48), slider("limit", "Строк в списке", 1, 10, 1, 5), toggle("health", "Показывать здоровье", true));
@@ -205,6 +205,11 @@ public final class Settings {
                 slider("hold", "После удара, сек", 0, 6, 0.5f, 3),
                 toggle("players", "Игроки", true),
                 toggle("mobs", "Мобы", true));
+        add("tntTimer", slider("range", "Дальность", 8, 96, 4, 48), slider("size", "Размер", 0.6f, 2f, 0.1f, 1f),
+                toggle("bar", "Полоска", true));
+        add("hitRange", color(), slider("radius", "Радиус, блоков", 2f, 6f, 0.25f, 3f),
+                slider("range", "Дальность показа", 8, 64, 4, 32),
+                toggle("self", "Круг под тобой", false));
         add("customHitBox", color(), slider("width", "Толщина", 1, 6, 1, 2),
                 slider("range", "Дальность", 8, 64, 4, 32),
                 toggle("eye", "Линия глаз", false),

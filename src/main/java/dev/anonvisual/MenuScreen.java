@@ -1103,6 +1103,13 @@ public class MenuScreen extends Screen {
             setQuery(query + chr);
             return true;
         }
+        // просто начни печатать, и поиск откроется сам
+        if (!searchFocus && !closing && !waitingKey && picker == null && slider == null && !ddOpen
+                && Character.isLetterOrDigit(chr) && query.length() < 24) {
+            searchFocus = true;
+            setQuery(query + chr);
+            return true;
+        }
         return super.charTyped(chr, modifiers);
     }
 
@@ -1523,6 +1530,10 @@ public class MenuScreen extends Screen {
             }
             return true;
         }
+        if (section == 0 && query.isEmpty() && inside(mx, my, left() + CT_X + 6, top() + FN_Y + 22, CT_W - 12, 24)) {
+            selectTab(Math.max(0, Math.min(TABS.length - 1, tab - dir))); // колесо над полосой вкладок листает вкладки
+            return true;
+        }
         if (selected != null && inside(mx, my, left() + RP_X, top() + RP_Y, RP_W, RP_H)) {
             int max = Math.max(0, Settings.of(selected.id()).size() - VISIBLE);
             scroll = Math.max(0, Math.min(max, scroll - dir));
@@ -1593,6 +1604,28 @@ public class MenuScreen extends Screen {
         }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE && picker != null) {
             closePicker();
+            return true;
+        }
+        boolean free = picker == null && !ddOpen && slider == null;
+        if (free && keyCode == GLFW.GLFW_KEY_F && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+            searchFocus = true; // Ctrl+F: поиск
+            return true;
+        }
+        if (free && keyCode == GLFW.GLFW_KEY_ESCAPE && !query.isEmpty()) {
+            setQuery(""); // первый Esc очищает поиск, второй закрывает меню
+            return true;
+        }
+        if (free && (keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT)) {
+            int step = keyCode == GLFW.GLFW_KEY_RIGHT ? 1 : -1;
+            if (section == 0 && query.isEmpty()) selectTab(Math.max(0, Math.min(TABS.length - 1, tab + step)));
+            else if (section == 4) selectCos(Math.max(0, Math.min(COS_TABS.length - 1, cosTab + step)));
+            return true;
+        }
+        if (free && (keyCode == GLFW.GLFW_KEY_UP || keyCode == GLFW.GLFW_KEY_DOWN || keyCode == GLFW.GLFW_KEY_PAGE_UP || keyCode == GLFW.GLFW_KEY_PAGE_DOWN)) {
+            int dir = keyCode == GLFW.GLFW_KEY_UP ? -1 : keyCode == GLFW.GLFW_KEY_DOWN ? 1
+                    : keyCode == GLFW.GLFW_KEY_PAGE_UP ? -ROWS_VIS : ROWS_VIS;
+            int rows = (page().size() + COLS - 1) / COLS;
+            listScroll[idx()] = Math.max(0, Math.min(Math.max(0, rows - ROWS_VIS), listScroll[idx()] + dir));
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT) {

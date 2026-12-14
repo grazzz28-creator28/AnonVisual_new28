@@ -213,6 +213,15 @@ public final class UiKit {
             eye(c, w, h, t);
             return;
         }
+        if (mode == 5 && drawBundled(c, w, h)) {
+            // встроенная заставка 1920x1080 с мягким мерцанием звёзд поверх
+            for (int i = 0; i < 40; i++) {
+                float x = hash(i * 7) * w, y = hash(i * 7 + 1) * h * 0.85f;
+                float tw = 0.5f + 0.5f * (float) Math.sin(t * 1.6f + i * 2.1f);
+                circle(c, x, y, 0.9f + hash(i) * 0.8f, 0xFFFFFF, 0.5f * tw);
+            }
+            return;
+        }
         int top = mix(0x000000, accent, 0.035f);
         int bot = mix(0x000000, accent, 0.17f);
         c.fillGradient(0, 0, w, h, argb(top, 1f), argb(bot, 1f));
@@ -428,6 +437,36 @@ public final class UiKit {
         }
         java.util.Collections.sort(names);
         return names;
+    }
+
+    private static Tex bundled;
+    private static boolean bundledTried;
+
+    /** Встроенная заставка в Full HD (1920x1080), растягивается на экран с сохранением пропорций. */
+    private static boolean drawBundled(DrawContext c, int w, int h) {
+        if (!bundledTried) {
+            bundledTried = true;
+            try (java.io.InputStream in = UiKit.class.getResourceAsStream("/assets/anonvisual/textures/gui/menu_bg.png")) {
+                if (in != null) bundled = register(Identifier.of("anonvisual", "wall_bundled"), in);
+            } catch (Exception ignored) {
+            }
+        }
+        if (bundled == null) return false;
+        Tex tex = bundled;
+        float aspect = w / (float) h;
+        int rw, rh, u = 0, v = 0;
+        if (tex.w() / (float) tex.h() > aspect) {
+            rh = tex.h();
+            rw = Math.round(tex.h() * aspect);
+            u = (tex.w() - rw) / 2;
+        } else {
+            rw = tex.w();
+            rh = Math.round(tex.w() / aspect);
+            v = (tex.h() - rh) / 2;
+        }
+        c.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, tex.id(), 0, 0, (float) u, (float) v, w, h,
+                rw, rh, tex.w(), tex.h(), 0xFFFFFFFF);
+        return true;
     }
 
     private static boolean drawWallpaper(DrawContext c, int w, int h) {
