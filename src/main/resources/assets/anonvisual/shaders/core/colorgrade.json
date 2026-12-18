@@ -1,0 +1,14 @@
+{
+  "vertex": "anonvisual:core/colorgrade",
+  "fragment": "anonvisual:core/colorgrade",
+  "samplers": [ { "name": "Sampler0" } ],
+  "uniforms": [
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1, 1] },
+    { "name": "Vibrance", "type": "float", "count": 1, "values": [0] },
+    { "name": "Saturation", "type": "float", "count": 1, "values": [1] },
+    { "name": "Contrast", "type": "float", "count": 1, "values": [1] },
+    { "name": "Gamma", "type": "float", "count": 1, "values": [1] },
+    { "name": "Temperature", "type": "float", "count": 1, "values": [0] },
+    { "name": "TintShift", "type": "float", "count": 1, "values": [0] }
+  ]
+}

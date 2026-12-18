@@ -1,0 +1,17 @@
+{
+  "vertex": "anonvisual:core/handtrail",
+  "fragment": "anonvisual:core/handtrail",
+  "samplers": [ { "name": "Sampler0" }, { "name": "Sampler1" }, { "name": "Sampler2" } ],
+  "uniforms": [
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1, 1] },
+    { "name": "Tint", "type": "float", "count": 4, "values": [1, 1, 1, 1] },
+    { "name": "Time", "type": "float", "count": 1, "values": [0] },
+    { "name": "Dt", "type": "float", "count": 1, "values": [0.016] },
+    { "name": "Fade", "type": "float", "count": 1, "values": [3] },
+    { "name": "Lift", "type": "float", "count": 1, "values": [0] },
+    { "name": "Sway", "type": "float", "count": 1, "values": [0] },
+    { "name": "Turb", "type": "float", "count": 1, "values": [0] },
+    { "name": "CamShift", "type": "float", "count": 2, "values": [0, 0] },
+    { "name": "Reset", "type": "float", "count": 1, "values": [0] }
+  ]
+}

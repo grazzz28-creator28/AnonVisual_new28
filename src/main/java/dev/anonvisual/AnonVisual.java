@@ -42,12 +42,16 @@ public class AnonVisual implements ClientModInitializer {
         Sprint.register();
         ClickPearl.register();
         AutoTpAccept.register();
+        HudChatEdit.register();
         SmoothFx.register();
         Sounds.register();
         DeathSound.register();
         AutoCommand.register();
         FreeLook.register();
         Emotes.register();
+        PlayerEmotes.register();
+        ShulkerView.register();
+        AltManager.register();
         FakePlayer.register(); // строго после остальных обработчиков удара
     }
 }

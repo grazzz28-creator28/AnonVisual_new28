@@ -68,6 +68,8 @@ public class Config {
     /** Стиль кнопок меню: 0 Liquid Glass, 1 iOS. */
     public int menuButtons = 0;
     public String menuImage = "";
+    // какая из встроенных FHD-заставок выбрана в режиме «FHD»
+    public int menuArt = 0;
     public java.util.List<String> friends = new java.util.ArrayList<>();
     public int accent = 0;
     // цвета, выбранные в палитре

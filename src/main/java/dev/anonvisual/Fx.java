@@ -192,6 +192,7 @@ public final class Fx {
         Winter.frost(context, width, height);
         numbers(context, mc, width, height);
         TntTimer.render(context, mc, width, height);
+        ShulkerView.renderWorld(context, mc, width, height);
         itemPopup(context, mc, width, height);
         levelBanner(context, mc, width, height);
         context.draw();

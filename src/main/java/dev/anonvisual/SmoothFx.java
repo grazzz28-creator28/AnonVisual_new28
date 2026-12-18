@@ -271,6 +271,7 @@ public final class SmoothFx {
         ShaderEsp.render(draw, mc, now, delta);
         CustomHitBox.render(draw, mc, delta);
         HitRange.render(draw, mc, now, delta);
+        Prediction.render(draw, mc, now, delta);
         blockOverlay(draw, mc, now, camera);
         SCENE.draw(draw, now);
 

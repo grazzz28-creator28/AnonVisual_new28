@@ -439,20 +439,23 @@ public final class UiKit {
         return names;
     }
 
-    private static Tex bundled;
-    private static boolean bundledTried;
+    public static final String[] ART_NAMES = {"Аврора", "Закат", "Ночь", "Незер", "Энд"};
+    private static final String[] ART_FILES = {"menu_bg", "menu_art_sunset", "menu_art_night", "menu_art_nether", "menu_art_end"};
+    private static final Tex[] BUNDLED = new Tex[ART_FILES.length];
+    private static final boolean[] BUNDLED_TRIED = new boolean[ART_FILES.length];
 
     /** Встроенная заставка в Full HD (1920x1080), растягивается на экран с сохранением пропорций. */
     private static boolean drawBundled(DrawContext c, int w, int h) {
-        if (!bundledTried) {
-            bundledTried = true;
-            try (java.io.InputStream in = UiKit.class.getResourceAsStream("/assets/anonvisual/textures/gui/menu_bg.png")) {
-                if (in != null) bundled = register(Identifier.of("anonvisual", "wall_bundled"), in);
+        int art = Math.max(0, Math.min(ART_FILES.length - 1, AnonVisual.config == null ? 0 : AnonVisual.config.menuArt));
+        if (!BUNDLED_TRIED[art]) {
+            BUNDLED_TRIED[art] = true;
+            try (java.io.InputStream in = UiKit.class.getResourceAsStream("/assets/anonvisual/textures/gui/" + ART_FILES[art] + ".png")) {
+                if (in != null) BUNDLED[art] = register(Identifier.of("anonvisual", "wall_art_" + art), in);
             } catch (Exception ignored) {
             }
         }
-        if (bundled == null) return false;
-        Tex tex = bundled;
+        Tex tex = BUNDLED[art];
+        if (tex == null) return false;
         float aspect = w / (float) h;
         int rw, rh, u = 0, v = 0;
         if (tex.w() / (float) tex.h() > aspect) {

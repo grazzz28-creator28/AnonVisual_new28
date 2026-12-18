@@ -77,12 +77,14 @@ public final class Glass {
         shader.getUniformOrDefault("ScreenSize").set(screenW, screenH);
         // положение и размер на экране с учётом сдвига и масштаба матрицы
         Matrix4f m = context.getMatrices().peek().getPositionMatrix();
-        Vector3f corner = m.transformPosition(x, y, 0, new Vector3f());
-        float zoomX = m.m00();
-        float zoomY = m.m11();
+        Vector3f ctr = m.transformPosition(x + w / 2f, y + h / 2f, 0, new Vector3f());
+        float zoomX = (float) Math.hypot(m.m00(), m.m01());
+        float zoomY = (float) Math.hypot(m.m10(), m.m11());
+        float angle = (float) Math.atan2(m.m01(), m.m00());
         shader.getUniformOrDefault("Rect").set(
-                (corner.x + w * zoomX / 2f) * scale, screenH - (corner.y + h * zoomY / 2f) * scale,
+                ctr.x * scale, screenH - ctr.y * scale,
                 w * zoomX / 2f * scale, h * zoomY / 2f * scale);
+        shader.getUniformOrDefault("Angle").set(angle);
         shader.getUniformOrDefault("Radius").set(radius * zoomX * scale);
         shader.getUniformOrDefault("Tint").set(
                 (color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, alpha);

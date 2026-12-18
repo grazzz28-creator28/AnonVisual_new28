@@ -34,4 +34,7 @@ public interface HandledScreenAccess {
 
     @Accessor("handler")
     ScreenHandler anonvisual$handler();
+
+    @Accessor("focusedSlot")
+    net.minecraft.screen.slot.Slot anonvisual$focused();
 }

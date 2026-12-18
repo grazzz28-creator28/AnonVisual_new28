@@ -26,11 +26,11 @@ public final class Cosmetics {
     public static final String[] CAPE_INFO = {"Фиолетовый плащ со звездой", "Огненный плащ с языками пламени",
             "Ледяной плащ с кристаллами", "Радужный плащ", "Тёмный плащ со звёздами", "Королевский алый плащ"};
 
-    public static final String[] KNIFE_IDS = {"butterfly", "karambit", "bayonet", "flip", "tanto", "bowie", "butterfly_red", "karambit_blue", "karambit_steel", "spiked", "balisong"};
-    public static final String[] KNIFE_NAMES = {"Butterfly", "Karambit", "Bayonet", "Flip Knife", "Tanto", "Bowie", "Red Web Butterfly", "Sapphire Karambit", "Marble Karambit", "Spiked Dagger", "Black Balisong"};
+    public static final String[] KNIFE_IDS = {"butterfly", "karambit", "bayonet", "flip", "tanto", "bowie", "butterfly_red", "karambit_blue", "karambit_steel", "spiked", "balisong", "butterfly_fade", "butterfly_sapphire", "butterfly_tiger", "butterfly_gamma", "karambit_fade", "karambit_ruby", "karambit_tiger", "karambit_case", "karambit_gamma", "tanto_fade", "tanto_sapphire", "tanto_crimson", "tanto_damascus", "bayonet_fade", "bayonet_case", "bayonet_tiger", "flip_fade", "flip_gamma", "bowie_damascus", "bowie_slaughter", "balisong_fade", "balisong_gold"};
+    public static final String[] KNIFE_NAMES = {"Butterfly", "Karambit", "Bayonet", "Flip Knife", "Tanto", "Bowie", "Red Web Butterfly", "Sapphire Karambit", "Marble Karambit", "Spiked Dagger", "Black Balisong", "Butterfly Fade", "Butterfly Sapphire", "Butterfly Tiger Tooth", "Butterfly Gamma", "Karambit Fade", "Karambit Ruby", "Karambit Tiger Tooth", "Karambit Case Hardened", "Karambit Gamma", "Tanto Fade", "Tanto Sapphire", "Tanto Crimson Web", "Tanto Damascus", "M9 Bayonet Fade", "M9 Bayonet Case Hardened", "M9 Bayonet Tiger Tooth", "Flip Fade", "Flip Gamma", "Bowie Damascus", "Bowie Slaughter", "Balisong Fade", "Balisong Gold"};
     public static final String[] KNIFE_INFO = {"Нож-бабочка с фиолетовой рукоятью", "Изогнутый керамбит с кольцом",
             "Штык-нож с долом", "Складной нож с золотым клинком", "Танто со скошенным остриём",
-            "Широкий боуи с латунной гардой", "Красный клинок с паутиной, чёрные рукояти", "Синий мраморный керамбит", "Стальной мраморный керамбит", "Кинжал с шипастым кастетом, красные вставки", "Чёрная бабочка: рукояти крутятся при осмотре (G)"};
+            "Широкий боуи с латунной гардой", "Красный клинок с паутиной, чёрные рукояти", "Синий мраморный керамбит", "Стальной мраморный керамбит", "Кинжал с шипастым кастетом, красные вставки", "Чёрная бабочка: рукояти крутятся при осмотре (G)", "Бабочка: градиент золото-розовый-фиолетовый-синий", "Бабочка: сапфировый доплер", "Бабочка: золотые «тигриные» полосы", "Бабочка: изумрудный градиент", "Керамбит: градиент золото-розовый-синий", "Керамбит: рубиновый доплер", "Керамбит: золотые полосы", "Керамбит: синий с золотом", "Керамбит: изумрудный", "Танто: градиент", "Танто: сапфировый доплер", "Танто: красная паутина", "Танто: дамасская сталь", "Штык-нож: градиент", "Штык-нож: синий с золотом", "Штык-нож: золотые полосы", "Складной нож: градиент", "Складной нож: изумрудный", "Боуи: дамасская сталь, красное дерево", "Боуи: оранжево-красные разводы", "Балисонг: градиент", "Балисонг: золотой клинок, чёрные рукояти"};
 
     public static final String[] CAR_IDS = {"gclass", "mercedes", "bmw", "audi", "lambo", "bugatti", "porsche", "ferrari", "tesla", "rolls"};
     public static final String[] CAR_NAMES = {"Mercedes G-Class", "Mercedes AMG", "BMW M4", "Audi RS", "Lamborghini",
@@ -39,9 +39,9 @@ public final class Cosmetics {
             "Синее купе с «ноздрями»", "Красная Audi с крупной решёткой", "Жёлтый низкий клин", "Синий гиперкар с подковой",
             "Оранжевый 911", "Красная Ferrari", "Белая Tesla без решётки", "Чёрный Rolls-Royce с высокой решёткой"};
 
-    public static final String[] EMOTE_NAMES = {"Wave", "Dance", "Cheer", "Bow", "Clap", "Salute"};
+    public static final String[] EMOTE_NAMES = {"Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm"};
     public static final String[] EMOTE_INFO = {"Помахать рукой", "Танец", "Поднять руки вверх", "Поклон",
-            "Аплодисменты", "Отдать честь"};
+            "Аплодисменты", "Отдать честь", "Показать мышцы", "Крутиться вокруг себя", "Пожать плечами", "Рука-лицо"};
 
     /** Что выбрано для состояния отрисовки игрока: {плащ, машина}. */
     private static final Map<PlayerEntityRenderState, int[]> CHOSEN = new WeakHashMap<>();
@@ -123,9 +123,19 @@ public final class Cosmetics {
 
     private static void car(PlayerEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vcp, int light,
                             float swing, String id) {
+        float spin = Settings.on("cars.spin") ? swing * 1.4f : 0f;
+        if (MeshModels.has(id)) {
+            float sz = Settings.get("cars.size");
+            matrices.push();
+            matrices.translate(0f, 24f / 16f, 0f);
+            matrices.scale(sz, sz, sz);
+            matrices.translate(0f, -24f / 16f, 0f);
+            MeshModels.render(id, matrices, vcp, light, 0f, 0f, spin);
+            matrices.pop();
+            return;
+        }
         CustomModels.Built b = CustomModels.build(id);
         if (b.root() == null) return;
-        float spin = Settings.on("cars.spin") ? swing * 1.4f : 0f;
         for (String w : new String[]{"whFL", "whFR", "whRL", "whRR"}) {
             ModelPart part = b.parts().get(w);
             if (part != null) part.pitch = spin;

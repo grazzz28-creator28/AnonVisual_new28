@@ -1,0 +1,18 @@
+{
+  "vertex": "anonvisual:core/handfx",
+  "fragment": "anonvisual:core/handfx",
+  "samplers": [ { "name": "Sampler0" }, { "name": "Sampler1" }, { "name": "Sampler2" } ],
+  "uniforms": [
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1, 1] },
+    { "name": "Tint", "type": "float", "count": 4, "values": [1, 1, 1, 1] },
+    { "name": "Time", "type": "float", "count": 1, "values": [0] },
+    { "name": "Pattern", "type": "float", "count": 1, "values": [0] },
+    { "name": "Mode", "type": "float", "count": 1, "values": [0] },
+    { "name": "GlowBlur", "type": "float", "count": 1, "values": [0] },
+    { "name": "GlowBright", "type": "float", "count": 1, "values": [1] },
+    { "name": "InnerGlow", "type": "float", "count": 1, "values": [0] },
+    { "name": "Outline", "type": "float", "count": 1, "values": [0] },
+    { "name": "TrailOn", "type": "float", "count": 1, "values": [0] },
+    { "name": "Flicker", "type": "float", "count": 1, "values": [0] }
+  ]
+}

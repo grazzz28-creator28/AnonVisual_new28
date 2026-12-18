@@ -149,6 +149,45 @@ public final class Settings {
                 toggle("vignette", "Без затемнения краёв", false));
         add("motionBlur", slider("strength", "Сила размытия", 0.2f, 1.5f, 0.1f, 0.8f),
                 choice("quality", "Качество", 1, "Низкое", "Среднее", "Высокое"));
+        add("colorGrade", choice("preset", "Набор", 0, "Свои настройки", "Яркий", "Тёплый", "Холодный", "Кино", "Чёрно-белый", "Неон"),
+                slider("vibrance", "Вибрантность", -1f, 1f, 0.05f, 0f),
+                slider("saturation", "Насыщенность", 0f, 2f, 0.05f, 1f),
+                slider("contrast", "Контраст", 0.5f, 1.6f, 0.05f, 1f),
+                slider("gamma", "Гамма", 0.5f, 2f, 0.05f, 1f),
+                slider("temperature", "Температура", -1f, 1f, 0.05f, 0f),
+                slider("tint", "Оттенок", -1f, 1f, 0.05f, 0f));
+        add("deadEffect",
+                slider("rise", "Время подъёма, с", 0.5f, 4f, 0.1f, 1.6f),
+                slider("height", "Высота подъёма", 1f, 10f, 0.5f, 4f),
+                slider("speed", "Скорость улёта", 5f, 200f, 5f, 60f),
+                toggle("look", "Смотреть вниз на тело", true));
+        add("altManager", toggle("button", "Кнопка в главном меню", true));
+        add("shulkerView", toggle("inventory", "В инвентаре (сетка у курсора)", true),
+                toggle("ground", "На земле (панель над шалкером)", true),
+                slider("range", "Дальность, блоков", 3f, 24f, 1f, 12f),
+                slider("size", "Размер панели", 0.5f, 1.5f, 0.05f, 0.8f));
+        add("prediction", color(),
+                choice("style", "Вид линии", 0, "Лента", "Пунктир", "Комета"),
+                slider("width", "Толщина", 0.03f, 0.3f, 0.01f, 0.09f),
+                toggle("landing", "Метка, куда упадёт", true),
+                toggle("entities", "Красным, если попадёт в существо", true),
+                toggle("arrows", "Луки и арбалеты", true),
+                toggle("tridents", "Трезубец", true));
+        add("handFx", choice("mode", "Режим", 2, "Nothing", "Заливка", "Шейдер", "Зеркало", "Заливка+шейдер"),
+                choice("pattern", "Узор шейдера", 0, "Магма", "Плазма", "Вихрь"), color(),
+                slider("strength", "Сила заливки", 0.2f, 1f, 0.05f, 0.85f),
+                slider("speed", "Скорость узора", 0.2f, 3f, 0.1f, 1f),
+                slider("glowBlur", "Глоу: размытие, px", 0f, 40f, 1f, 12f),
+                slider("glowBright", "Глоу: яркость", 0f, 3f, 0.1f, 1.2f),
+                slider("innerGlow", "Глоу: внутреннее свечение", 0f, 1f, 0.05f, 0.5f),
+                slider("outline", "Обводка: толщина, px", 0f, 8f, 0.5f, 2f),
+                toggle("trail", "Шлейф", true),
+                slider("fade", "Шлейф: скорость затухания", 0.5f, 10f, 0.5f, 3f),
+                slider("lift", "Шлейф: подъём", 0f, 1f, 0.05f, 0.3f),
+                slider("sway", "Шлейф: качание", 0f, 1f, 0.05f, 0.3f),
+                slider("camTrail", "Шлейф камеры", 0f, 2f, 0.1f, 1f),
+                slider("turb", "Шлейф: турбулентность", 0f, 1f, 0.05f, 0.4f),
+                slider("flicker", "Шлейф: мерцание", 0f, 1f, 0.05f, 0.2f));
         add("handShader", choice("pattern", "Узор", 0, "Магма", "Плазма", "Вихрь"),
                 choice("part", "Где", 0, "Заливка", "Обводка", "Оба"), color(),
                 slider("strength", "Сила заливки", 0.2f, 1f, 0.05f, 0.9f),
@@ -171,6 +210,22 @@ public final class Settings {
         add("cars", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
                 toggle("spin", "Колёса крутятся", true),
                 slider("size", "Размер машины", 0.6f, 2f, 0.05f, 1.3f));
+        add("playerEmotes",
+                choice("s1", "Слот 1", 0, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
+                choice("s2", "Слот 2", 1, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
+                choice("s3", "Слот 3", 2, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
+                choice("s4", "Слот 4", 3, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
+                choice("s5", "Слот 5", 4, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
+                choice("s6", "Слот 6", 5, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
+                choice("s7", "Слот 7", 6, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
+                choice("s8", "Слот 8", 7, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
+                toggle("thirdPerson", "Вид от 3-го лица на время эмоции", true));
+        add("creamyKey", choice("style", "Звук", 0, "Кремовый", "Глубокий", "Звонкий"),
+                slider("volume", "Громкость", 0f, 1f, 0.05f, 0.5f),
+                toggle("keys", "Клавиатура", true),
+                toggle("mouse", "Мышь", true),
+                toggle("release", "Звук при отпускании", false),
+                toggle("menus", "Звучит и в меню", true));
         add("emotes", slider("duration", "Длительность, с", 2f, 15f, 1f, 5f),
                 toggle("stop", "Прерывать при движении", false));
         add("keysFix", toggle("reset", "Сбросить клавиши игры", false));
@@ -290,7 +345,11 @@ public final class Settings {
                         "Красный", "Белый"),
                 slider("opacity", "Плотность карточек", 0.3f, 1f, 0.05f, 0.84f),
                 slider("round", "Скругление", 0.3f, 1.6f, 0.1f, 1f),
-                toggle("border", "Обводка карточек", true));
+                toggle("border", "Обводка карточек", true),
+                toggle("btnAnim", "Анимация кнопок", true),
+                slider("btnTilt", "Наклон кнопок (весы)", 0f, 2.5f, 0.1f, 1f),
+                toggle("btnSound", "Звук наведения", true),
+                slider("btnVol", "Громкость звука кнопок", 0f, 1f, 0.05f, 0.3f));
 
         add("sky", choice("preset", "Тема неба", 0,
                         "Фиолетовая", "Закат", "Сакура", "Аврора", "Космос", "Свой"),

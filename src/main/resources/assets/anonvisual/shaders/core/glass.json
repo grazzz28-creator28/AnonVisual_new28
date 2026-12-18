@@ -12,6 +12,7 @@
     { "name": "Glass", "type": "float", "count": 1, "values": [1] },
     { "name": "PixelScale", "type": "float", "count": 1, "values": [2] },
     { "name": "Dim", "type": "float", "count": 1, "values": [0.28] },
-    { "name": "Light", "type": "float", "count": 1, "values": [0] }
+    { "name": "Light", "type": "float", "count": 1, "values": [0] },
+    { "name": "Angle", "type": "float", "count": 1, "values": [0] }
   ]
 }

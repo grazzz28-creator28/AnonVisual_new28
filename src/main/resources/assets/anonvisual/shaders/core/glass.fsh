@@ -9,6 +9,7 @@ uniform float Glass;     // 1 = стекло, 0 = обычная скруглё�
 uniform float PixelScale;
 uniform float Dim;
 uniform float Light;      // 0 = тёмная тема, 1 = светлая
+uniform float Angle;      // поворот панели (радианы, как в GUI)
 
 out vec4 fragColor;
 
@@ -18,7 +19,10 @@ float roundedBox(vec2 p, vec2 b, float r) {
 }
 
 void main() {
-    vec2 p = gl_FragCoord.xy - Rect.xy;
+    float ca = cos(Angle);
+    float sa = sin(Angle);
+    vec2 p0 = gl_FragCoord.xy - Rect.xy;
+    vec2 p = vec2(ca * p0.x - sa * p0.y, sa * p0.x + ca * p0.y);
     float r = min(Radius, min(Rect.z, Rect.w));
     float d = roundedBox(p, Rect.zw, r);
     float mask = 1.0 - smoothstep(-1.0, 1.0, d);
@@ -35,6 +39,8 @@ void main() {
         roundedBox(p + e.xy, Rect.zw, r) - roundedBox(p - e.xy, Rect.zw, r),
         roundedBox(p + e.yx, Rect.zw, r) - roundedBox(p - e.yx, Rect.zw, r));
     vec2 n = g / max(length(g), 0.0001);
+    // назад в экранную систему координат
+    n = vec2(ca * n.x + sa * n.y, -sa * n.x + ca * n.y);
 
     float bevel = 12.0 * PixelScale;
     float edge = clamp(1.0 + d / bevel, 0.0, 1.0);

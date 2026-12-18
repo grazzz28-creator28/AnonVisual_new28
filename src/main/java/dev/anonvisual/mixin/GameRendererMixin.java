@@ -1,7 +1,9 @@
 package dev.anonvisual.mixin;
 
 import dev.anonvisual.AspectMath;
+import dev.anonvisual.ColorGrade;
 import dev.anonvisual.Extras;
+import dev.anonvisual.HandFx;
 import dev.anonvisual.HandShader;
 import dev.anonvisual.MotionBlur;
 import dev.anonvisual.NoRender;
@@ -52,7 +54,9 @@ public class GameRendererMixin {
     // сразу после рук: в буфере глубины остались только они
     @Inject(method = "renderHand", at = @At("RETURN"), require = 0)
     private void anonvisual$handShader(Camera camera, float tickDelta, Matrix4f matrix, CallbackInfo ci) {
+        HandFx.apply();
         HandShader.apply();
+        ColorGrade.apply();
     }
 
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true, require = 0)

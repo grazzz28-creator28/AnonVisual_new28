@@ -401,6 +401,7 @@ public class MenuScreen extends Screen {
         long now = System.nanoTime();
         dt = Math.min(0.05f, (now - last) / 1_000_000_000f);
         last = now;
+        BtnFx.frame(dt);
         // открытие идёт по времени, поэтому одинаково при любом FPS
         float duration = new float[]{0.7f, 0.48f, 0.3f}[Settings.getInt("island.speed")];
         if (closing) {
@@ -555,9 +556,11 @@ public class MenuScreen extends Screen {
         }
         boolean overClose = live && inside(mx, my, left() + W - 40, top() + 12, 30, 30);
         float hover = anim("close", overClose ? 1 : 0, 18);
+        BtnFx.begin(context, "close", "close", x + W - 40, y + 12, 30, 30, left() + W - 40, top() + 12, overClose, mx, my, 0.12f);
         card(context, x + W - 40, y + 12, 30, 30, 9, alpha, hover);
         if (hover > 0.01f) Glass.fill(context, x + W - 39, y + 13, 28, 28, 8, 0xFF5C6C, 0.5f * hover * alpha);
         centered(context, "x", x + W - 40, 30, y + 23, 0xFFFFFF, alpha);
+        BtnFx.end(context);
     }
 
     private void renderSidebar(DrawContext context, int x, int y, int mx, int my, float alpha, boolean live) {
@@ -571,6 +574,7 @@ public class MenuScreen extends Screen {
             int by = sy + 6 + i * 30;
             boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + 6 + i * 30, SB_W - 12, 28);
             float hover = anim("side." + i, over ? 1 : 0, 18);
+            BtnFx.begin(context, "side." + i, "side", sx + 6, by, SB_W - 12, 28, left() + SB_X + 6, top() + SB_Y + 6 + i * 30, over, mx, my, 0.04f);
             if (hover > 0.01f) Glass.fill(context, sx + 6, by, SB_W - 12, 28, 10, Theme.overlay(), 0.1f * hover * alpha);
             int ix = sx + 14;
             if (i == 0) {
@@ -594,6 +598,7 @@ public class MenuScreen extends Screen {
                 }
             }
             ftext(context, SECTIONS[i], sx + 38, by + 11, 0xFFFFFF, alpha);
+            BtnFx.end(context);
         }
 
         text(context, "Цвет оформления", sx + 10, sy + 160, 0xC4C8DA, alpha);
@@ -624,8 +629,10 @@ public class MenuScreen extends Screen {
 
         boolean over = live && inside(mx, my, left() + SB_X + 6, top() + SB_Y + SB_H - 30, SB_W - 12, 22);
         float hover = anim("editor", over ? 1 : 0, 18);
+        BtnFx.begin(context, "editor", "editor", sx + 6, sy + SB_H - 30, SB_W - 12, 22, left() + SB_X + 6, top() + SB_Y + SB_H - 30, over, mx, my, 0.05f);
         Glass.fill(context, sx + 6, sy + SB_H - 30, SB_W - 12, 22, 10, accent, (0.4f + 0.3f * hover) * alpha);
         centered(context, "Редактор HUD", sx + 6, SB_W - 12, sy + SB_H - 23, 0xFFFFFF, alpha);
+        BtnFx.end(context);
     }
 
     private void renderCategories(DrawContext context, int x, int y, float alpha) {
@@ -710,6 +717,8 @@ public class MenuScreen extends Screen {
             float on = anim("on." + t.id(), t.get().getAsBoolean() ? 1 : 0, 16);
             boolean chosen = selected != null && selected.id().equals(t.id());
 
+            BtnFx.begin(context, "tile." + t.id(), "tile", tx, ty, TILE_W, TILE_H,
+                    left() + CT_X + 8 + col * (TILE_W + TILE_GAP), top() + FN_Y + 26 + relY, i == hovered, mx, my, 0.045f);
             card(context, tx, ty, TILE_W, TILE_H, 12, a, Math.max(on, hover * 0.5f));
             int fillIdx = Settings.getInt("customMenu.tileFill");
             if (fillIdx > 0) {
@@ -731,6 +740,7 @@ public class MenuScreen extends Screen {
                 bigText(context, inf, tx + 14, ty + 19, 0.7f, 0xB4B9D0, a);
                 drawSwitch(context, tx + TILE_W - 38, ty + (TILE_H - 13) / 2, on, accent, a);
                 if (Binds.has(t.id())) Glass.fill(context, tx + TILE_W - 50, ty + TILE_H / 2 - 3, 6, 6, 3, 0xFFD93D, 0.9f * a);
+                BtnFx.end(context);
                 continue;
             }
             // английское название и русское пояснение под ним
@@ -761,6 +771,7 @@ public class MenuScreen extends Screen {
             if (Binds.has(t.id())) {
                 Glass.fill(context, tx + TILE_W - 12, ty + 5, 6, 6, 3, 0xFFD93D, 0.9f * a);
             }
+            BtnFx.end(context);
         }
         context.disableScissor();
 

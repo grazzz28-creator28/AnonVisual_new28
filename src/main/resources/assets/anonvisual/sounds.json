@@ -98,5 +98,50 @@
     "sounds": [
       "anonvisual:death_wasted"
     ]
+  },
+  "ui_hover": {
+    "sounds": [
+      "anonvisual:ui_hover"
+    ]
+  },
+  "ck_key1": {
+    "sounds": [
+      "anonvisual:ck_key1"
+    ]
+  },
+  "ck_key2": {
+    "sounds": [
+      "anonvisual:ck_key2"
+    ]
+  },
+  "ck_key3": {
+    "sounds": [
+      "anonvisual:ck_key3"
+    ]
+  },
+  "ck_key4": {
+    "sounds": [
+      "anonvisual:ck_key4"
+    ]
+  },
+  "ck_key_up": {
+    "sounds": [
+      "anonvisual:ck_key_up"
+    ]
+  },
+  "ck_space": {
+    "sounds": [
+      "anonvisual:ck_space"
+    ]
+  },
+  "ck_mouse_down": {
+    "sounds": [
+      "anonvisual:ck_mouse_down"
+    ]
+  },
+  "ck_mouse_up": {
+    "sounds": [
+      "anonvisual:ck_mouse_up"
+    ]
   }
 }

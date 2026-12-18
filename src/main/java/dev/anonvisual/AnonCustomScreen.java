@@ -78,9 +78,10 @@ public class AnonCustomScreen extends AnonScreen {
             UiKit.rr(c, tx, y + Y_TILE, tw, 26, 9, UiKit.mix(0x000000, cfg.menuColor, over ? 0.35f : 0.22f), in);
             UiKit.centered(c, textRenderer, MODES[i], Math.round(tx + tw / 2f), y + Y_TILE + 9, 0xFFFFFF, in);
         }
-        if (cfg.menuWallpaper == 3) {
+        if (cfg.menuWallpaper == 3 || cfg.menuWallpaper == 5) {
             String label;
-            if (images.isEmpty()) label = "Положи PNG в папку anonvisual/wallpapers";
+            if (cfg.menuWallpaper == 5) label = UiKit.ART_NAMES[Math.max(0, Math.min(UiKit.ART_NAMES.length - 1, cfg.menuArt))];
+            else if (images.isEmpty()) label = "Положи PNG в папку anonvisual/wallpapers";
             else label = cfg.menuImage.isEmpty() ? "Выбери картинку" : cfg.menuImage;
             int ly = y + Y_IMG;
             boolean l = UiKit.in(mx, my, x + 16, ly, 22, 20), r = UiKit.in(mx, my, x + w - 38, ly, 22, 20);
@@ -156,6 +157,20 @@ public class AnonCustomScreen extends AnonScreen {
             if (UiKit.in(mx, my, x + 16 + i * (tw + 8), y + Y_TILE, tw, 26)) {
                 cfg.menuWallpaper = i;
                 if (i == 3 && cfg.menuImage.isEmpty() && !images.isEmpty()) cfg.menuImage = images.get(0);
+                cfg.save();
+                return true;
+            }
+        }
+        if (cfg.menuWallpaper == 5) {
+            int ly = y + Y_IMG;
+            int n = UiKit.ART_NAMES.length;
+            if (UiKit.in(mx, my, x + 16, ly, 22, 20)) {
+                cfg.menuArt = (cfg.menuArt + n - 1) % n;
+                cfg.save();
+                return true;
+            }
+            if (UiKit.in(mx, my, x + w - 38, ly, 22, 20)) {
+                cfg.menuArt = (cfg.menuArt + 1) % n;
                 cfg.save();
                 return true;
             }

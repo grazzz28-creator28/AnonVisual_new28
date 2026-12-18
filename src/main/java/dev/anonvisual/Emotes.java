@@ -83,6 +83,10 @@ public final class Emotes {
             float a = 0.5f * (float) Math.sin(1.6f * t);
             offX = -(float) Math.sin(yaw) * a;
             offZ = (float) Math.cos(yaw) * a;
+        } else if (current == 7) {
+            // вращение вокруг себя
+            state.bodyYaw += t * 330f;
+            return;
         } else {
             return;
         }
@@ -173,6 +177,38 @@ public final class Emotes {
                 m.leftArm.yaw = s;
                 m.body.yaw = (float) Math.sin(t * 7f) * 0.08f;
                 bob(m, Math.abs((float) Math.sin(t * 7f)) * 0.5f);
+            }
+            case 6 -> { // «качок»: руки в стороны и вверх, мышцы напрягаются
+                float s = (float) Math.sin(t * 7f) * 0.12f;
+                m.rightArm.pitch = -0.9f + s;
+                m.leftArm.pitch = -0.9f + s;
+                m.rightArm.roll = -1.1f - s;
+                m.leftArm.roll = 1.1f + s;
+                m.head.pitch = -0.1f;
+                bob(m, Math.abs((float) Math.sin(t * 3.5f)) * 0.6f);
+            }
+            case 7 -> { // вращение: руки чуть разведены
+                m.rightArm.roll = -0.6f;
+                m.leftArm.roll = 0.6f;
+                m.head.pitch = -0.1f;
+            }
+            case 8 -> { // пожать плечами
+                float k = Math.min(1f, t * 4f) * (0.7f + 0.3f * (float) Math.sin(t * 6f));
+                m.rightArm.pitch = -0.7f * k;
+                m.leftArm.pitch = -0.7f * k;
+                m.rightArm.roll = -0.75f * k;
+                m.leftArm.roll = 0.75f * k;
+                m.rightArm.pivotY -= 1f * k;
+                m.leftArm.pivotY -= 1f * k;
+                m.head.roll = 0.18f * k;
+                m.head.pitch = -0.05f * k;
+            }
+            case 9 -> { // рука-лицо
+                float k = Math.min(1f, t * 3f);
+                m.rightArm.pitch = -2.0f * k;
+                m.rightArm.yaw = -0.7f * k;
+                m.head.pitch = 0.35f * k;
+                m.body.pitch = 0.08f * k;
             }
             default -> { // честь
                 m.rightArm.pitch = -2.4f;

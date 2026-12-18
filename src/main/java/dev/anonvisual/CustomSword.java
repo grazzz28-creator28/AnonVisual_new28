@@ -107,6 +107,18 @@ public final class CustomSword {
             m.pop();
             return ok;
         }
+        if (id.startsWith("knife_") && MeshModels.has(id)) {
+            m.push();
+            if (FIRST) KnifeInspect.offset(m);
+            m.scale(size, size, size);
+            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45f));
+            m.scale(-1f, -1f, 1f);
+            float[] rl = KnifeInspect.rolls();
+            if (FIRST) KnifeInspect.pose(m, id);
+            boolean ok = MeshModels.render(id, m, vcp, light, rl[0], rl[1]);
+            m.pop();
+            return ok;
+        }
         CustomModels.Built b = CustomModels.build(id);
         if (b.root() == null) return false;
         Identifier tex = Identifier.of("anonvisual", "textures/entity/model3d/" + id + ".png");
