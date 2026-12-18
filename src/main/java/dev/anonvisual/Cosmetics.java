@@ -160,7 +160,7 @@ public final class Cosmetics {
         float size = Settings.get("hats.size");
         matrices.push();
         if (state.sneaking) matrices.translate(0f, 4.2f / 16f, 0f);
-        matrices.multiply(new org.joml.Quaternionf().rotationZYX(0f, (float) Math.toRadians(state.relativeHeadYaw),
+        matrices.multiply(new org.joml.Quaternionf().rotationZYX(0f, (float) Math.toRadians(state.yawDegrees),
                 (float) Math.toRadians(state.pitch)));
         matrices.translate(0f, -8f / 16f, 0f);
         matrices.scale(size, size, size);
