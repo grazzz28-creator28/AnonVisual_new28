@@ -57,7 +57,8 @@ public final class ShulkerView {
     }
 
     private static int colorOf(ItemStack stack) {
-        DyeColor dye = ShulkerBoxBlock.getColor(stack.getItem());
+        DyeColor dye = stack.getItem() instanceof net.minecraft.item.BlockItem bi
+                && bi.getBlock() instanceof ShulkerBoxBlock sb ? sb.getColor() : null;
         return dye == null ? 0x956A95 : dye.getEntityColor() & 0xFFFFFF;
     }
 
