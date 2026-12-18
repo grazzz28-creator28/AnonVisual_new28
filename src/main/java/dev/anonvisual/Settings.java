@@ -210,6 +210,16 @@ public final class Settings {
         add("cars", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
                 toggle("spin", "Колёса крутятся", true),
                 slider("size", "Размер машины", 0.6f, 2f, 0.05f, 1.3f));
+        add("wings", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
+                slider("size", "Размер крыльев", 0.5f, 1.8f, 0.05f, 1f),
+                slider("flap", "Взмахи", 0f, 2f, 0.1f, 1f));
+        add("hats", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
+                slider("size", "Размер", 0.6f, 1.6f, 0.05f, 1f));
+        add("pets", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
+                choice("side", "Сторона", 0, "Слева", "Справа"),
+                slider("size", "Размер питомца", 0.4f, 1.6f, 0.05f, 0.9f));
+        add("mswords", choice("who", "Кому", 1, "Только мне", "Мне и друзьям"),
+                slider("size", "Размер оружия", 0.4f, 1.8f, 0.05f, 0.85f));
         add("playerEmotes",
                 choice("s1", "Слот 1", 0, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
                 choice("s2", "Слот 2", 1, "Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm", "Пусто"),
@@ -395,7 +405,7 @@ public final class Settings {
                 "direction", "keys", "cps", "mouse", "item", "watermark", "targetHud", "hitCounter",
                 "deathMarker", "supplies", "memory", "biome",
                 "gameTime", "session", "light", "server", "xp", "pickupLog", "elytraHud", "freeSlots",
-                "netherCoords", "dayCycle", "saturation", "cooldowns", "reach"}) {
+                "netherCoords", "dayCycle", "saturation", "cooldowns", "reach", "betterNear"}) {
             first(feature, choice("style", "Стиль блока", 0,
                     "Стекло", "Плотный", "Цветной", "С полоской", "Без фона"));
         }
@@ -509,12 +519,17 @@ public final class Settings {
         if (feature.startsWith("cape_")) feature = "capes";
         else if (feature.startsWith("knife_")) feature = "knives";
         else if (feature.startsWith("car_")) feature = "cars";
+        else if (feature.startsWith("wing_")) feature = "wings";
+        else if (feature.startsWith("hat_")) feature = "hats";
+        else if (feature.startsWith("pet_")) feature = "pets";
+        else if (feature.startsWith("msword_")) feature = "mswords";
         else if (feature.startsWith("emote_")) feature = "emotes";
         return BY_FEATURE.getOrDefault(feature, List.of());
     }
 
     public static float get(String key) {
         Setting s = BY_KEY.get(key);
+        if (s == null) return 0f; // неизвестная настройка не должна ронять игру
         Float saved = AnonVisual.config.values.get(key);
         if (saved == null || !Float.isFinite(saved)) return s.def();
         return Math.max(s.min(), Math.min(s.max(), saved));

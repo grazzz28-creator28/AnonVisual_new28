@@ -39,6 +39,19 @@ public final class Cosmetics {
             "Синее купе с «ноздрями»", "Красная Audi с крупной решёткой", "Жёлтый низкий клин", "Синий гиперкар с подковой",
             "Оранжевый 911", "Красная Ferrari", "Белая Tesla без решётки", "Чёрный Rolls-Royce с высокой решёткой"};
 
+    public static final String[] WING_IDS = {"angel", "dark", "phoenix", "ice", "demon", "dragon", "butterfly", "monarch"};
+    public static final String[] WING_NAMES = {"Angel Wings", "Shadow Wings", "Phoenix Wings", "Frost Wings", "Demon Wings", "Dragon Wings", "Blue Butterfly", "Monarch"};
+    public static final String[] WING_INFO = {"Белые перья с золотой кромкой", "Тёмные перья с фиолетовым свечением", "Огненные перья", "Ледяные кристаллы", "Рваные перепончатые крылья с шипами", "Синие крылья дракона", "Голубые крылья-бабочка", "Оранжевые крылья монарха"};
+    public static final String[] HAT_IDS = {"wizard", "crown", "halo", "horns", "cat", "bunny", "fox", "visor"};
+    public static final String[] HAT_NAMES = {"Wizard Hat", "Crown", "Halo", "Devil Horns", "Cat Ears", "Bunny Ears", "Fox Mask", "Cyber Visor"};
+    public static final String[] HAT_INFO = {"Синий колпак мага со звёздами", "Золотая корона с камнями", "Сияющий нимб над головой", "Красно-чёрные рога", "Ободок с кошачьими ушками", "Длинные ушки кролика", "Белая маска лисы с красными узорами", "Футуристический визор"};
+    public static final String[] PET_IDS = {"dragon", "owl", "fox", "cat", "panda", "pig"};
+    public static final String[] PET_NAMES = {"Dragonling", "Owl", "Fox", "Black Cat", "Panda", "Piglet"};
+    public static final String[] PET_INFO = {"Маленький фиолетовый дракончик", "Сова с большими глазами", "Рыжая лиса", "Чёрный кот с зелёными глазами", "Круглая панда", "Розовый поросёнок"};
+    public static final String[] MSWORD_IDS = {"ember", "saber", "frostaxe", "scythe", "glaive", "mace", "morning", "trident"};
+    public static final String[] MSWORD_NAMES = {"Ember Cleaver", "Moonlit Saber", "Frost Axe", "Void Scythe", "Emerald Glaive", "Royal Mace", "Spiked Mace", "Thunder Trident"};
+    public static final String[] MSWORD_INFO = {"Широкий клинок с языками пламени", "Изогнутая серебристая сабля", "Ледяной двусторонний топор", "Коса с фиолетовым лезвием", "Зелёная глефа", "Золотая булава с рубинами", "Стальная булава с шипами", "Трезубец с золотой гардой"};
+
     public static final String[] EMOTE_NAMES = {"Wave", "Dance", "Cheer", "Bow", "Clap", "Salute", "Flex", "Spin", "Shrug", "Facepalm"};
     public static final String[] EMOTE_INFO = {"Помахать рукой", "Танец", "Поднять руки вверх", "Поклон",
             "Аплодисменты", "Отдать честь", "Показать мышцы", "Крутиться вокруг себя", "Пожать плечами", "Рука-лицо"};
@@ -72,6 +85,13 @@ public final class Cosmetics {
         return 100 + k;
     }
 
+    /** Мечи и булавы из Cosmetics: индекс 200 и больше. */
+    public static int swordIndex(Object player) {
+        int k = sel("mswords");
+        if (k < 0 || k >= MSWORD_IDS.length || !allowed(player, "mswords")) return -1;
+        return 200 + k;
+    }
+
     /** Вызывается после заполнения состояния игрока. */
     public static void mark(AbstractClientPlayerEntity player, PlayerEntityRenderState state) {
         int cape = sel("capes");
@@ -79,9 +99,18 @@ public final class Cosmetics {
         boolean elytra = player.getEquippedStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA);
         if (cape >= CAPE_IDS.length || !allowed(player, "capes") || elytra || player.isInvisible()) cape = -1;
         if (car >= CAR_IDS.length || !allowed(player, "cars") || player.isInvisible()) car = -1;
-        if (cape >= 0 || car >= 0) {
+        int wing = sel("wings"), hat = sel("hats"), pet = sel("pets");
+        if (wing >= WING_IDS.length || !allowed(player, "wings") || elytra || player.isInvisible()) wing = -1;
+        if (hat >= HAT_IDS.length || !allowed(player, "hats") || player.isInvisible()) hat = -1;
+        if (pet >= PET_IDS.length || !allowed(player, "pets") || player.isInvisible()) pet = -1;
+        if (car >= 0) {
+            wing = -1;
+            hat = -1;
+            pet = -1;
+        }
+        if (cape >= 0 || car >= 0 || wing >= 0 || hat >= 0 || pet >= 0) {
             synchronized (CHOSEN) {
-                CHOSEN.put(state, new int[]{cape, car});
+                CHOSEN.put(state, new int[]{cape, car, wing, hat, pet});
             }
         }
         if (car >= 0) {
@@ -101,6 +130,57 @@ public final class Cosmetics {
         if (chosen == null) return;
         if (chosen[0] >= 0) cape(state, matrices, vcp, light, swing, amp, "cape_" + CAPE_IDS[chosen[0]]);
         if (chosen[1] >= 0) car(state, matrices, vcp, light, swing, "car_" + CAR_IDS[chosen[1]]);
+        if (chosen.length > 2) {
+            if (chosen[2] >= 0) wings(state, matrices, vcp, light, amp, "wing_" + WING_IDS[chosen[2]]);
+            if (chosen[3] >= 0) hat(state, matrices, vcp, light, "hat_" + HAT_IDS[chosen[3]]);
+            if (chosen[4] >= 0) pet(state, matrices, vcp, light, "pet_" + PET_IDS[chosen[4]]);
+        }
+    }
+
+    private static void wings(PlayerEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vcp, int light,
+                              float amp, String id) {
+        float size = Settings.get("wings.size");
+        float flap = Settings.get("wings.flap");
+        float t = state.age * 0.18f;
+        float f = (0.18f + 0.28f * (float) Math.sin(t)) * flap * (1f + Math.min(1f, amp) * 0.5f);
+        boolean sneak = state.sneaking;
+        matrices.push();
+        if (sneak) {
+            matrices.translate(0f, 2.5f / 16f, 2.4f / 16f);
+            matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotation(0.5f));
+        }
+        matrices.translate(0f, -2.5f / 16f, 2.6f / 16f);
+        matrices.scale(size, size, size);
+        matrices.translate(0f, 2.5f / 16f, -2.6f / 16f);
+        MeshModels.render(id, matrices, vcp, light, -f, f);
+        matrices.pop();
+    }
+
+    private static void hat(PlayerEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vcp, int light, String id) {
+        float size = Settings.get("hats.size");
+        matrices.push();
+        if (state.sneaking) matrices.translate(0f, 4.2f / 16f, 0f);
+        matrices.multiply(new org.joml.Quaternionf().rotationZYX(0f, (float) Math.toRadians(state.relativeHeadYaw),
+                (float) Math.toRadians(state.pitch)));
+        matrices.translate(0f, -8f / 16f, 0f);
+        matrices.scale(size, size, size);
+        matrices.translate(0f, 8f / 16f, 0f);
+        MeshModels.render(id, matrices, vcp, light, 0f, 0f);
+        matrices.pop();
+    }
+
+    private static void pet(PlayerEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vcp, int light, String id) {
+        float size = Settings.get("pets.size");
+        float side = Settings.getInt("pets.side") == 0 ? 1f : -1f;
+        float t = state.age * 0.1f;
+        float bob = (float) Math.sin(t) * 1.4f;
+        float f = 0.25f + 0.45f * (float) Math.sin(state.age * 0.45f);
+        matrices.push();
+        matrices.translate(side * 14f / 16f, (-1f + bob) / 16f, 1f / 16f);
+        matrices.scale(size, size, size);
+        matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotation((float) Math.sin(t * 0.7) * 0.25f));
+        MeshModels.render(id, matrices, vcp, light, -f, f);
+        matrices.pop();
     }
 
     private static void cape(PlayerEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vcp, int light,

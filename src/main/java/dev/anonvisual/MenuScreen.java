@@ -33,7 +33,7 @@ public class MenuScreen extends Screen {
     private static int COLS = 3, TILE_H = 70, TILE_GAP = 6;
     private static int TILE_W = 90, ROWS_VIS = 3, TAB_W = 31;
     // прокрутка каждой вкладки запоминается до выхода из игры
-    private static final int[] listScroll = new int[16]; // 9 вкладок Visual, страницы Models и CustomMenu
+    private static final int[] listScroll = new int[24]; // 9 вкладок Visual, страницы Models и CustomMenu
     private static final int SET_ROW = 34;
     private static final int VISIBLE = 6;
     private static final int THEME_W = 50;
@@ -133,7 +133,7 @@ public class MenuScreen extends Screen {
     private final List<List<Toggle>> shownPages = withoutModels();
     private final List<Toggle> friend = List.of(new Toggle("friend", "Friend",
             "Ники друзей: рядом с ником в игре стоит буква F", () -> true, () -> select(this.friend.get(0))));
-    private static final String[] COS_TABS = {"Плащи", "Ножи", "Машины", "Эмоции"};
+    private static final String[] COS_TABS = {"Плащи", "Ножи", "Машины", "Эмоции", "Крылья", "Шляпы", "Питомцы", "Мечи"};
     private static int cosTab = 0;
     private float cosPos = cosTab;
     private final List<List<Toggle>> cosmetics = buildCosmetics();
@@ -646,7 +646,13 @@ public class MenuScreen extends Screen {
             int cw = (CT_W - 12) / COS_TABS.length;
             Glass.fill(context, px + 6 + cosPos * cw, py + 24, cw, 20, 10, accent, 0.9f * alpha);
             for (int i = 0; i < COS_TABS.length; i++) {
-                fcentered(context, COS_TABS[i], px + 6 + i * cw, cw, py + 30, 0xFFFFFF, alpha);
+                int tw = textRenderer.getWidth(ui(COS_TABS[i]));
+                float sc = tw > cw - 2 ? (cw - 2f) / tw : 1f;
+                context.getMatrices().push();
+                context.getMatrices().translate(px + 6 + i * cw + (cw - tw * sc) / 2f, py + 30 + 3.5f * (1f - sc), 0);
+                context.getMatrices().scale(sc, sc, 1f);
+                ftext(context, COS_TABS[i], 0, 0, 0xFFFFFF, alpha);
+                context.getMatrices().pop();
             }
             return;
         }
@@ -1161,6 +1167,10 @@ public class MenuScreen extends Screen {
                     }));
         }
         r.add(emotes);
+        r.add(cosTiles("wing", "wing_", "wings", Cosmetics.WING_NAMES, Cosmetics.WING_INFO));
+        r.add(cosTiles("hat", "hat_", "hats", Cosmetics.HAT_NAMES, Cosmetics.HAT_INFO));
+        r.add(cosTiles("pet", "pet_", "pets", Cosmetics.PET_NAMES, Cosmetics.PET_INFO));
+        r.add(cosTiles("msword", "msword_", "mswords", Cosmetics.MSWORD_NAMES, Cosmetics.MSWORD_INFO));
         return r;
     }
 

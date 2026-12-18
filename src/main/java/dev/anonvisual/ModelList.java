@@ -18,6 +18,10 @@ public final class ModelList {
     }
 
     public static String swordId(int index) {
+        if (index >= 200) {
+            int m = index - 200;
+            return m < Cosmetics.MSWORD_IDS.length ? "msword_" + Cosmetics.MSWORD_IDS[m] : null;
+        }
         if (index >= 100) {
             int k = index - 100;
             return k < Cosmetics.KNIFE_IDS.length ? "knife_" + Cosmetics.KNIFE_IDS[k] : null;

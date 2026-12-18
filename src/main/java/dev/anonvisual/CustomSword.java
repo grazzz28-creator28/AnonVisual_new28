@@ -40,6 +40,8 @@ public final class CustomSword {
     private static int pick(Object player) {
         int knife = Cosmetics.knifeIndex(player);
         if (knife >= 0) return knife; // нож из Cosmetics важнее меча из CustomSword
+        int cs = Cosmetics.swordIndex(player);
+        if (cs >= 0) return cs;
         if (!Extras.on("customSword")) return -1;
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!(player instanceof net.minecraft.entity.Entity e) || !Friends.shows(e, Settings.getInt("customSword.who"))) return -1;
@@ -98,12 +100,22 @@ public final class CustomSword {
     public static boolean draw(int index, MatrixStack m, VertexConsumerProvider vcp, int light) {
         String id = ModelList.swordId(index);
         if (id == null) return false;
-        float size = id.startsWith("knife_") ? Settings.get("knives.size") : Settings.get("customSword.size");
+        float size = id.startsWith("knife_") ? Settings.get("knives.size")
+                : id.startsWith("msword_") ? Settings.get("mswords.size") : Settings.get("customSword.size");
         if (id.equals(ModelList.PAINT_ID)) {
             // меч, нарисованный игроком: рисунок вытянут в объём, как плоские предметы в игре
             m.push();
             m.scale(size, size, size);
             boolean ok = SwordPaint.draw(m, vcp, light);
+            m.pop();
+            return ok;
+        }
+        if (id.startsWith("msword_") && MeshModels.has(id)) {
+            m.push();
+            m.scale(size, size, size);
+            m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-45f));
+            m.scale(-1f, -1f, 1f);
+            boolean ok = MeshModels.render(id, m, vcp, light, 0f, 0f);
             m.pop();
             return ok;
         }
