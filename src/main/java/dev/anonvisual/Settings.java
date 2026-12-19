@@ -34,6 +34,8 @@ public final class Settings {
         hud("coords", toggle("height", "Показывать высоту Y", true));
         hud("armor", toggle("vertical", "Вертикально", false));
         hud("effects", toggle("time", "Показывать время", true));
+        extend("effects", toggle("bars", "Полоска времени", true),
+                toggle("hideVanilla", "Убрать значки Minecraft", true));
         hud("ping", toggle("quality", "Цвет по качеству", true));
         hud("clock", toggle("seconds", "Секунды", false));
         hud("speed", choice("unit", "Единицы", 0, "бл/с", "км/ч"));
@@ -356,6 +358,10 @@ public final class Settings {
                 slider("opacity", "Плотность карточек", 0.3f, 1f, 0.05f, 0.84f),
                 slider("round", "Скругление", 0.3f, 1.6f, 0.1f, 1f),
                 toggle("border", "Обводка карточек", true),
+                toggle("hudBlack", "HUD в стиле чёрного стекла", true),
+                toggle("glow", "Свет за курсором", true),
+                slider("glowSize", "Размер света", 40f, 200f, 10f, 110f),
+                slider("glowPower", "Яркость света", 0.5f, 4f, 0.5f, 2f),
                 toggle("btnAnim", "Анимация кнопок", true),
                 slider("btnTilt", "Наклон кнопок (весы)", 0f, 2.5f, 0.1f, 1f),
                 toggle("btnSound", "Звук наведения", true),

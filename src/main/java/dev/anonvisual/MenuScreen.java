@@ -398,6 +398,12 @@ public class MenuScreen extends Screen {
         return Math.max(2, (height - 232) / 2);
     }
 
+    private float glowX = -1, glowY = -1;
+
+    private int accentColor() {
+        return AnonVisual.config.accentColor();
+    }
+
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         layout();
@@ -458,6 +464,23 @@ public class MenuScreen extends Screen {
         } else {
             Glass.fill(context, panelX, panelY, panelW, panelH, radius, Theme.overlay(),
                     0.1f * IslandAnim.smooth(open * 2));
+        }
+        if (Settings.on("customMenu.glow") && kh > 0.9f && open > 0.9f) {
+            // мягкий свет за курсором: плавно следует за мышью и не выходит за стекло меню
+            if (glowX < 0) { glowX = mouseX; glowY = mouseY; }
+            float f = Math.min(1f, dt * 12f);
+            glowX += (mouseX - glowX) * f;
+            glowY += (mouseY - glowY) * f;
+            float rad = Settings.get("customMenu.glowSize");
+            float str = Settings.get("customMenu.glowPower");
+            int glowColor = c.lightTheme ? 0xFFFFFF : blackGlass() ? 0xFFFFFF : accentColor();
+            context.enableScissor(panelX + 2, panelY + 2, panelX + panelW - 2, panelY + panelH - 2);
+            for (int i = 0; i < 7; i++) {
+                float k = 1f - i / 7f;
+                float r = rad * k;
+                Glass.fill(context, glowX - r, glowY - r, r * 2, r * 2, r, glowColor, 0.018f * str);
+            }
+            context.disableScissor();
         }
         if (c.island) {
             Island.content(context, textRenderer, panelX + (panelW - fromW) / 2, panelY, fromW, IslandAnim.label(open));
