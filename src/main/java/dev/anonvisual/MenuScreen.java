@@ -381,10 +381,13 @@ public class MenuScreen extends Screen {
     private void card(DrawContext context, float x, float y, float w, float h, float r, float a, float glow) {
         r = Math.max(1, r * Settings.get("customMenu.round"));
         float border = Settings.on("customMenu.border") ? 1f : 0f;
-        Glass.fill(context, x, y, w, h, r, c.accentColor(), (0.32f + 0.5f * glow) * a * border);
+        boolean bg = blackGlass();
+        // у чёрного стекла обводка светлая и тонкая, а карточки полупрозрачные: через них видно размытие
+        Glass.fill(context, x, y, w, h, r, bg ? 0xFFFFFF : c.accentColor(),
+                (bg ? 0.12f + 0.3f * glow : 0.32f + 0.5f * glow) * a * border);
         float in = border > 0 ? 1 : 0;
         Glass.fill(context, x + in, y + in, w - 2 * in, h - 2 * in, Math.max(1, r - in), body(),
-                Settings.get("customMenu.opacity") * a);
+                (bg ? Math.min(0.5f, Settings.get("customMenu.opacity") * 0.6f) : Settings.get("customMenu.opacity")) * a);
     }
 
     private int pickerX() {
@@ -440,17 +443,18 @@ public class MenuScreen extends Screen {
         int panelX = (width - panelW) / 2;
         int panelY = Math.round(IslandAnim.lerp(fromY, y, kd));
         float radius = IslandAnim.lerp(c.island ? Island.H / 2f : 18, 22, IslandAnim.clamp(kh));
-        float tint = IslandAnim.lerp(0.1f, 0.06f, IslandAnim.clamp(kh));
-        int winColor = c.lightTheme ? 0xDCD2FF : 0x0A0420;
+        float tint = IslandAnim.lerp(0.1f, blackGlass() ? 0.2f : 0.06f, IslandAnim.clamp(kh));
+        int winColor = c.lightTheme ? 0xDCD2FF : blackGlass() ? 0x000000 : 0x0A0420;
         int glassColor = c.island
                 ? Theme.mix(Settings.color("island"), winColor, IslandAnim.clamp(kh))
                 : winColor;
         // фон за меню: тёмно-фиолетовая вуаль на весь экран, как на макете
         float veil = IslandAnim.clamp(kh) * IslandAnim.clamp(kh);
-        context.fillGradient(0, 0, width, height, argb(c.lightTheme ? 0xD9CCFF : Theme.mix(0x000000, menuBody(), 0.55f), Settings.get("customMenu.veil") * veil),
-                argb(c.lightTheme ? 0xC4B3FF : 0x030208, Math.min(1f, Settings.get("customMenu.veil") * 1.15f) * veil));
+        context.fillGradient(0, 0, width, height, argb(c.lightTheme ? 0xD9CCFF : Theme.mix(0x000000, menuBody(), 0.55f), Settings.get("customMenu.veil") * veil * (blackGlass() ? 0.6f : 1f)),
+                argb(c.lightTheme ? 0xC4B3FF : 0x030208, Math.min(1f, Settings.get("customMenu.veil") * 1.15f) * veil * (blackGlass() ? 0.6f : 1f)));
         if (c.island || open > 0.5f) {
-            Glass.panel(context, panelX, panelY, panelW, panelH, radius, glassColor, tint, 0.04f + 0.24f * (1 - veil));
+            Glass.panel(context, panelX, panelY, panelW, panelH, radius, glassColor, tint,
+                    blackGlass() ? 0.5f + 0.1f * (1 - veil) : 0.04f + 0.24f * (1 - veil));
         } else {
             Glass.fill(context, panelX, panelY, panelW, panelH, radius, Theme.overlay(),
                     0.1f * IslandAnim.smooth(open * 2));
@@ -733,7 +737,11 @@ public class MenuScreen extends Screen {
             }
             if (on > 0.01f) {
                 int onColor = fillColor(Settings.getInt("customMenu.tileOn") == 0 ? 2 : Settings.getInt("customMenu.tileOn") + 2, accent);
-                Glass.fill(context, tx + 1, ty + 1, TILE_W - 2, TILE_H - 2, 11, onColor, 0.18f * on * a);
+                Glass.fill(context, tx + 1, ty + 1, TILE_W - 2, TILE_H - 2, 11, onColor, (blackGlass() ? 0.36f : 0.18f) * on * a);
+                if (blackGlass()) {
+                    Glass.fill(context, tx, ty, TILE_W, 1, 0.5f, onColor, 0.55f * on * a);
+                    Glass.fill(context, tx, ty + TILE_H - 1, TILE_W, 1, 0.5f, onColor, 0.55f * on * a);
+                }
             }
             if (chosen && section == 4) {
                 Glass.fill(context, tx, ty + TILE_H - 3, TILE_W, 3, 1.5f, accent, a);
@@ -899,14 +907,20 @@ public class MenuScreen extends Screen {
     }
 
     /** Цвет карточек меню по выбранной теме CustomMenu. */
+    /** Тёмный ликвид-гласс: почти чёрное прозрачное стекло с размытием и светлой кромкой, как на iPhone. */
+    private boolean blackGlass() {
+        return !c.lightTheme && Settings.getInt("customMenu.theme") == 6;
+    }
+
     private int menuBody() {
         if (c.lightTheme) return 0xEDE6FF;
-        return switch (Settings.getInt("customMenu.preset")) {
+        return switch (Settings.getInt("customMenu.theme")) {
             case 1 -> 0x0A1A3A;
             case 2 -> 0x2E0A24;
             case 3 -> 0x0A2A1E;
             case 4 -> 0x15151B;
             case 5 -> Theme.mix(0x000000, c.customColors.getOrDefault("customMenu", 0x6A3CD0), 0.28f);
+            case 6 -> 0x050507;
             default -> 0x120A30;
         };
     }
