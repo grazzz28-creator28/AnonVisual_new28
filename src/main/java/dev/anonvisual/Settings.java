@@ -61,6 +61,7 @@ public final class Settings {
                 toggle("armor", "Проверять броню", true));
 
         hud("targetHud", toggle("distance", "Показывать дистанцию", true));
+        extend("targetHud", toggle("attach", "Над головой цели", true));
         hud("hitCounter", slider("timeout", "Сброс серии, сек", 1, 10, 1, 3));
         hud("deathMarker", toggle("distance", "Показывать расстояние", true));
 

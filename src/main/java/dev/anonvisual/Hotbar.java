@@ -85,10 +85,10 @@ public final class Hotbar {
         Glass.capture(context);
         int view = Settings.getInt("hotbar.view"); // 0 капсула, 1 раздельный, 2 подчёркивание, 3 без фона
         if (view == 0 || view == 2) {
-            Glass.panel(context, center - 96, y, 192, 22, radius, color, tint, dim);
+            Glass.hud(context, center - 96, y, 192, 22, radius, color, tint, dim);
         } else if (view == 1) {
             for (int i = 0; i < 9; i++) {
-                Glass.panel(context, first + i * 20 + 0.75f, y, 18.5f, 22, Math.min(radius, 9), color, tint, dim);
+                Glass.hud(context, first + i * 20 + 0.75f, y, 18.5f, 22, Math.min(radius, 9), color, tint, dim);
             }
         }
 
@@ -154,7 +154,7 @@ public final class Hotbar {
         ItemStack offhand = mc.player.getOffHandStack();
         if (!offhand.isEmpty()) {
             int ox = rightHanded ? center - 122 : center + 100;
-            if (view != 3) Glass.panel(context, ox, y, 22, 22, radius, color, tint, dim);
+            if (view != 3) Glass.hud(context, ox, y, 22, 22, radius, color, tint, dim);
             context.drawItem(offhand, ox + 3, y + 3);
             context.drawStackOverlay(mc.textRenderer, offhand, ox + 3, y + 3);
         }

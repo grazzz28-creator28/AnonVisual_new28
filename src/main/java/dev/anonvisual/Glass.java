@@ -58,6 +58,13 @@ public final class Glass {
         draw(context, x, y, w, h, radius, tint, tintAlpha, true, dim);
     }
 
+    /** Подложка HUD: при включённом «чёрном стекле» тёмная, как меню. */
+    public static void hud(DrawContext context, float x, float y, float w, float h, float radius,
+                           int color, float tintAlpha, float dim) {
+        if (Settings.on("customMenu.hudBlack")) panel(context, x, y, w, h, radius, 0x000000, 0.6f, Math.max(dim, 0.9f));
+        else panel(context, x, y, w, h, radius, color, tintAlpha, dim);
+    }
+
     public static void fill(DrawContext context, float x, float y, float w, float h, float radius, int color, float alpha) {
         draw(context, x, y, w, h, radius, color, alpha, false, 0f);
     }

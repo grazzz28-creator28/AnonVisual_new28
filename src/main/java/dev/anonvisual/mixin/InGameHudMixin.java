@@ -40,7 +40,8 @@ public class InGameHudMixin {
 
     @Inject(method = "renderStatusEffectOverlay", at = @At("HEAD"), cancellable = true, require = 0)
     private void anonvisual$noEffectIcons(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
-        if (NoRender.hides("effectIcons")) ci.cancel();
+        if (NoRender.hides("effectIcons")
+                || (dev.anonvisual.AnonVisual.config.effects && dev.anonvisual.Settings.on("effects.hideVanilla"))) ci.cancel();
     }
 
     @Inject(method = "renderPortalOverlay", at = @At("HEAD"), cancellable = true, require = 0)

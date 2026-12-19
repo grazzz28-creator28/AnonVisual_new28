@@ -7,7 +7,10 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.entity.effect.StatusEffectCategory;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.util.Identifier;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 
@@ -79,7 +82,8 @@ public final class Hud {
         element(context, "watermark", c.watermark, () -> label(context, "watermark",
                 Settings.on("watermark.fps") ? "AnonVisual  " + FpsCounter.fps() + " FPS" : "AnonVisual"));
         if (c.durability) durabilityWarning(context, mc);
-        element(context, "targetHud", c.targetHud, () -> targetHud(context, mc));
+        if (c.targetHud && Settings.on("targetHud.attach") && !editing) targetHud(context, mc);
+        else element(context, "targetHud", c.targetHud, () -> targetHud(context, mc));
         element(context, "hitCounter", c.hitCounter, () -> {
             if (Targets.combo() > 0) label(context, "hitCounter", "Серия: " + Targets.combo());
         });
@@ -289,33 +293,60 @@ public final class Hud {
         } else if (view == 2) {
             w += mc.textRenderer.getWidth("100%") * 2 + 8; // место под крупные проценты
         }
+        boolean attach = Settings.on("targetHud.attach") && !editing;
         int[] p = AnonVisual.config.position("targetHud");
         // не даём широкой плашке выйти за правый край
         float zoom = AnonVisual.config.scale("targetHud");
         int overflow = Math.round(p[0] + w * zoom) - (context.getScaledWindowWidth() - 2);
         int x = p[0] - (editing || overflow <= 0 ? 0 : (int) Math.ceil(overflow / zoom));
         int h = view == 1 ? 24 : 38;
-        panel(context, "targetHud", x, p[1], w, h);
-        text(context, "targetHud", name, x + 8, p[1] + 6);
+        int py = p[1];
+        boolean pushed = false;
+        if (attach) {
+            // плашка прикреплена к цели: сбоку, размер зависит от расстояния
+            float dt = mc.getRenderTickCounter().getTickDelta(true);
+            net.minecraft.util.math.Vec3d at = target.getLerpedPos(dt);
+            int sw = context.getScaledWindowWidth(), sh = context.getScaledWindowHeight();
+            Projection.Point top = Waypoints.screen(at.x, at.y + target.getHeight(), at.z, sw, sh);
+            Projection.Point bot = Waypoints.screen(at.x, at.y, at.z, sw, sh);
+            if (top == null || bot == null) return;
+            float bodyH = Math.abs(bot.y() - top.y());
+            float dist = (float) mc.player.getPos().distanceTo(at);
+            float s = Math.max(0.55f, Math.min(1.25f, 5f / Math.max(1f, dist))) * zoom;
+            // сбоку от цели: правее тела, по центру роста; если не помещается справа, то слева
+            float side = bodyH * 0.22f + 10f;
+            float cx = (top.x() + bot.x()) / 2f;
+            boolean left = cx + side + w * s > sw - 2;
+            context.getMatrices().push();
+            context.getMatrices().translate(left ? cx - side : cx + side, (top.y() + bot.y()) / 2f, 0);
+            context.getMatrices().scale(s, s, 1f);
+            x = left ? -w : 0;
+            py = -h / 2;
+            pushed = true;
+        }
+        if (attach) glass(context, "targetHud", x, py, w, h, Settings.get("targetHud.tint"));
+        else panel(context, "targetHud", x, py, w, h);
+        text(context, "targetHud", name, x + 8, py + 6);
         if (view == 1) {
-            context.drawText(mc.textRenderer, hearts, x + w - 8 - mc.textRenderer.getWidth(hearts), p[1] + 6,
+            context.drawText(mc.textRenderer, hearts, x + w - 8 - mc.textRenderer.getWidth(hearts), py + 6,
                     0xFF000000 | Theme.subText(), Theme.shadow(true));
         } else {
-            context.drawText(mc.textRenderer, info, x + 8, p[1] + 17, 0xFF000000 | Theme.subText(), Theme.shadow(true));
+            context.drawText(mc.textRenderer, info, x + 8, py + 17, 0xFF000000 | Theme.subText(), Theme.shadow(true));
         }
         if (view == 2) {
             context.getMatrices().push();
-            context.getMatrices().translate(x + w - 8 - mc.textRenderer.getWidth(percent) * 2, p[1] + 8, 0);
+            context.getMatrices().translate(x + w - 8 - mc.textRenderer.getWidth(percent) * 2, py + 8, 0);
             context.getMatrices().scale(2, 2, 1f);
             context.drawText(mc.textRenderer, percent, 0, 0,
                     0xFF000000 | Theme.readable(Settings.color("targetHud")), Theme.shadow(true));
             context.getMatrices().pop();
         }
-        int barY = p[1] + h - 8;
+        int barY = py + h - 8;
         Glass.fill(context, x + 8, barY, w - 16, 3, 1.5f, Theme.overlay(), 0.2f);
         if (health > 0) {
             Glass.fill(context, x + 8, barY, (w - 16) * health, 3, 1.5f, Settings.color("targetHud"), 1f);
         }
+            if (pushed) context.getMatrices().pop();
     }
 
     /** Считает нажатия кнопок мыши за последнюю секунду (проверка раз в кадр). */
@@ -369,7 +400,8 @@ public final class Hud {
         } else if (style == 4) {
             if (pressed) Glass.fill(context, x, y, w, h, radius, color, 0.7f);
         } else {
-            Glass.panel(context, x, y, w, h, radius, color, tint, Settings.get(id + ".dim"));
+            if (pressed) Glass.panel(context, x, y, w, h, radius, color, tint, Settings.get(id + ".dim"));
+            else Glass.hud(context, x, y, w, h, radius, color, tint, Settings.get(id + ".dim"));
             if (style == 3) Glass.fill(context, x + 1, y + 4, 2.5f, h - 8, 1.25f, color, 1f);
         }
     }
@@ -427,25 +459,61 @@ public final class Hud {
         }
     }
 
+    private static final java.util.Map<String, Integer> EFFECT_MAX = new java.util.HashMap<>();
+
     private static void effects(DrawContext context, MinecraftClient mc) {
         int[] p = AnonVisual.config.position("effects");
         int x = p[0];
         int y = p[1];
-        List<String> lines = new ArrayList<>();
+        boolean times = Settings.on("effects.time");
+        boolean bars = Settings.on("effects.bars");
+        List<StatusEffectInstance> list = new ArrayList<>(mc.player.getStatusEffects());
+        if (list.isEmpty()) { EFFECT_MAX.clear(); return; }
+        list.sort((a, b) -> Integer.compare(b.getDuration(), a.getDuration()));
+        int rowH = bars ? 24 : 21;
         int width = 0;
-        for (StatusEffectInstance effect : mc.player.getStatusEffects()) {
-            String name = Text.translatable(effect.getTranslationKey()).getString();
-            String level = effect.getAmplifier() > 0 ? " " + (effect.getAmplifier() + 1) : "";
-            String time = effect.isInfinite() ? "∞" : String.format("%d:%02d",
-                    effect.getDuration() / 1200, effect.getDuration() / 20 % 60);
-            String line = name + level + (Settings.on("effects.time") ? "  " + time : "");
-            lines.add(line);
-            width = Math.max(width, mc.textRenderer.getWidth(line));
+        String[] names = new String[list.size()];
+        String[] tms = new String[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+            StatusEffectInstance e = list.get(i);
+            String level = e.getAmplifier() > 0 ? " " + toRoman(e.getAmplifier() + 1) : "";
+            names[i] = Text.translatable(e.getTranslationKey()).getString() + level;
+            tms[i] = e.isInfinite() ? "∞" : String.format("%d:%02d", e.getDuration() / 1200, e.getDuration() / 20 % 60);
+            int w = 8 + 18 + 6 + mc.textRenderer.getWidth(names[i]) + (times ? 14 + mc.textRenderer.getWidth(tms[i]) : 0) + 8;
+            width = Math.max(width, w);
         }
-        if (lines.isEmpty()) return;
-        panel(context, "effects", x, y, width + 16, lines.size() * 11 + 8);
-        for (int i = 0; i < lines.size(); i++) {
-            text(context, "effects", lines.get(i), x + 8, y + 5 + i * 11);
+        width = Math.max(width, 96);
+        panel(context, "effects", x, y, width, list.size() * rowH + 6);
+        for (int i = 0; i < list.size(); i++) {
+            StatusEffectInstance e = list.get(i);
+            int ry = y + 3 + i * rowH;
+            boolean good = e.getEffectType().value().getCategory() == StatusEffectCategory.BENEFICIAL;
+            int accent = good ? 0x6CFFA0 : 0xFF6B6B;
+            if (i > 0) Glass.fill(context, x + 8, ry - 0.5f, width - 16, 1, 0.5f, 0xFFFFFF, 0.08f);
+            e.getEffectType().getKey().ifPresent(k -> {
+                Identifier id = Identifier.of(k.getValue().getNamespace(), "mob_effect/" + k.getValue().getPath());
+                context.drawGuiTexture(RenderLayer::getGuiTextured, id, x + 7, ry + 2, 18, 18);
+            });
+            int ty = ry + (bars ? 3 : 6);
+            text(context, "effects", names[i], x + 32, ty);
+            if (times) {
+                boolean low = !e.isInfinite() && e.getDuration() < 200;
+                int tw = mc.textRenderer.getWidth(tms[i]);
+                context.drawText(mc.textRenderer, tms[i], x + width - 8 - tw, ty, low ? 0xFF6B6B : 0xB4B9D0, false);
+            }
+            if (bars) {
+                String key = e.getTranslationKey();
+                int max = EFFECT_MAX.merge(key, e.getDuration(), Math::max);
+                if (e.getDuration() > max) max = e.getDuration();
+                float frac = e.isInfinite() ? 1f : Math.max(0f, Math.min(1f, e.getDuration() / (float) Math.max(1, max)));
+                Glass.fill(context, x + 32, ry + 15, width - 40, 2, 1, 0xFFFFFF, 0.14f);
+                if (frac > 0.01f) Glass.fill(context, x + 32, ry + 15, (width - 40) * frac, 2, 1, accent, 0.95f);
+            }
         }
+    }
+
+    private static String toRoman(int n) {
+        String[] r = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+        return n >= 0 && n < r.length ? r[n] : String.valueOf(n);
     }
 }

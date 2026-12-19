@@ -24,6 +24,7 @@ import java.util.Optional;
 public final class MeshModels {
     private record MPart(String name, float px, float py, float pz, float[] v, int[] q) {}
 
+    private static final Map<String, Identifier> TEX = new HashMap<>();
     private static final Map<String, List<MPart>> CACHE = new HashMap<>();
     private static final List<MPart> NONE = new ArrayList<>();
 
@@ -92,7 +93,7 @@ public final class MeshModels {
     public static boolean render(String id, MatrixStack m, VertexConsumerProvider vcp, int light, float rollA, float rollB, float spin) {
         List<MPart> parts = load(id);
         if (parts == NONE) return false;
-        Identifier tex = Identifier.of("anonvisual", "textures/entity/model3d/" + id + "_mesh.png");
+        Identifier tex = TEX.computeIfAbsent(id, i -> Identifier.of("anonvisual", "textures/entity/model3d/" + i + "_mesh.png"));
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityTranslucent(tex));
         final float k = 1f / 16f;
         for (MPart p : parts) {

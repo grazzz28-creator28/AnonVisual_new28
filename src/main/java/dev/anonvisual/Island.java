@@ -65,7 +65,7 @@ public final class Island {
         int w = width(mc.textRenderer);
         int x = (context.getScaledWindowWidth() - w) / 2;
         Glass.capture(context);
-        Glass.panel(context, x, Y, w, H, H / 2f, Settings.color("island"), 0.1f);
+        Glass.hud(context, x, Y, w, H, H / 2f, Settings.color("island"), 0.1f, 0.28f);
         content(context, mc.textRenderer, x, Y, w, 1f);
     }
 
